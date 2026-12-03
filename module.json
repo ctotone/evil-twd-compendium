@@ -1,0 +1,203 @@
+{
+  "id": "evil-twd-compendium",
+  "title": "Evilbram - Ressources The Walking Dead",
+  "version": "1.0.0",
+  "type": "module",
+  "url": "https://github.com/ctotone/evil-twd-compendium",
+  "manifest": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json",
+  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.0.0.zip",
+  "description": "Compendiums en français pour The Walking Dead Universe.",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14.371",
+    "maximum": "14"
+  },
+  "relationships": {
+    "systems": [
+      {
+        "id": "twdu",
+        "type": "system",
+        "compatibility": {
+          "minimum": "5.0.0",
+          "verified": "5.0.0"
+        }
+      }
+    ]
+  },
+  "packs": [
+    {
+      "name": "twd-personnages",
+      "label": "Modèles de personnages",
+      "type": "Actor",
+      "path": "packs/twd-personnages",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-talents",
+      "label": "Talents",
+      "type": "Item",
+      "path": "packs/twd-talents",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-problemes",
+      "label": "Problèmes",
+      "type": "Item",
+      "path": "packs/twd-problemes",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-pnj",
+      "label": "Survivants et PNJ",
+      "type": "Actor",
+      "path": "packs/twd-pnj",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-animaux",
+      "label": "Animaux",
+      "type": "Actor",
+      "path": "packs/twd-animaux",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-armes-protections",
+      "label": "Armes et protections",
+      "type": "Item",
+      "path": "packs/twd-armes-protections",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-equipement",
+      "label": "Équipement",
+      "type": "Item",
+      "path": "packs/twd-equipement",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-vehicules",
+      "label": "Véhicules",
+      "type": "Item",
+      "path": "packs/twd-vehicules",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-blessures-critiques",
+      "label": "Blessures critiques",
+      "type": "Item",
+      "path": "packs/twd-blessures-critiques",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-refuges",
+      "label": "Refuges",
+      "type": "Actor",
+      "path": "packs/twd-refuges",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-projets",
+      "label": "Projets",
+      "type": "Item",
+      "path": "packs/twd-projets",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-factions",
+      "label": "Factions",
+      "type": "Item",
+      "path": "packs/twd-factions",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-defis",
+      "label": "Défis",
+      "type": "Actor",
+      "path": "packs/twd-defis",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-tables",
+      "label": "Tables de tirage",
+      "type": "RollTable",
+      "path": "packs/twd-tables",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-fouilles",
+      "label": "Table de fouille",
+      "type": "RollTable",
+      "path": "packs/twd-fouilles",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    }
+  ],
+  "packFolders": [
+    {
+      "name": "TWD - 1. Personnages",
+      "sorting": "m",
+      "color": "#4b0606",
+      "packs": [
+        "twd-personnages",
+        "twd-talents",
+        "twd-problemes",
+        "twd-pnj",
+        "twd-animaux"
+      ]
+    },
+    {
+      "name": "TWD - 2. Équipement et combat",
+      "sorting": "m",
+      "color": "#4b0606",
+      "packs": [
+        "twd-armes-protections",
+        "twd-equipement",
+        "twd-vehicules",
+        "twd-blessures-critiques"
+      ]
+    },
+    {
+      "name": "TWD - 3. Monde et survie",
+      "sorting": "m",
+      "color": "#4b0606",
+      "packs": [
+        "twd-refuges",
+        "twd-projets",
+        "twd-factions",
+        "twd-defis"
+      ]
+    },
+    {
+      "name": "TWD - 4. Tables aléatoires",
+      "sorting": "m",
+      "color": "#4b0606",
+      "packs": [
+        "twd-tables",
+        "twd-fouilles"
+      ]
+    }
+  ],
+  "readme": "README.md",
+  "authors": [
+    {
+      "name": "Evilbram"
+    }
+  ],
+  "styles": [
+    "styles/roll-table-contrast.css"
+  ]
+}
