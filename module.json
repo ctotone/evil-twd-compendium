@@ -1,11 +1,11 @@
 {
   "id": "evil-twd-compendium",
   "title": "Evilbram - Ressources The Walking Dead",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "url": "https://github.com/ctotone/evil-twd-compendium",
   "manifest": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json",
-  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.0.0.zip",
+  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.1.0.zip",
   "description": "Compendiums en français pour The Walking Dead Universe.",
   "compatibility": {
     "minimum": "14",
@@ -142,6 +142,14 @@
       "label": "Table de fouille",
       "type": "RollTable",
       "path": "packs/twd-fouilles",
+      "system": "twdu",
+      "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
+    },
+    {
+      "name": "twd-macros",
+      "label": "Macros MJ",
+      "type": "Macro",
+      "path": "packs/twd-macros",
       "system": "twdu",
       "banner": "modules/evil-twd-compendium/assets/banners/banner_compendium.webp"
     }
