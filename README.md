@@ -12,9 +12,9 @@ Module de ressources en français pour The Walking Dead Universe. Prêt à insta
    ```
 
 3. Ouvrir un monde TWDU puis activer **Evilbram - Ressources The Walking Dead** dans **Gérer les modules**.
-4. Ouvrir l’onglet **Compendiums**. Les 15 packs sont répartis dans les quatre dossiers TWD.
+4. Ouvrir l’onglet **Compendiums**. Les compendiums thématiques sont répartis dans les quatre dossiers TWD. **Macros MJ** et **Livre de règles** sont accessibles à la racine des compendiums.
 
-Pour une installation manuelle, télécharger l’[archive du module](https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.0.0.zip) et l’extraire dans `Data/modules`. Le manifeste doit se trouver dans `Data/modules/evil-twd-compendium/module.json`.
+Pour une installation manuelle, télécharger l’[archive du module](https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.2.0.zip) et l’extraire dans `Data/modules`. Le manifeste doit se trouver dans `Data/modules/evil-twd-compendium/module.json`.
 
 Pour utiliser une ressource directement depuis son pack, ouvrir sa fiche ou lancer sa table. Pour créer une copie modifiable dans le monde, utiliser l’import natif depuis le compendium ou glisser la ressource vers le répertoire approprié. Garder le module installé et actif pour les visuels hébergés dans le module et les liens vers ses compendiums, y compris depuis les documents importés.
 
@@ -24,5 +24,7 @@ Pour utiliser une ressource directement depuis son pack, ouvrir sa fiche ou lanc
 - **Équipement et combat** — armes et protections, équipement, véhicules, blessures critiques.
 - **Monde et survie** — refuges, projets, factions, défis.
 - **Tables aléatoires** — tables de tirage dont les blessures critiques D66, et table de fouille D666.
+- **Macros MJ** — 12 macros disponibles dans leur compendium.
+- **Livre de règles** — un journal de 30 pages avec renvois internes.
 
-Les données proviennent de l’export `ressources.zip` du monde de préparation. Les packs et les visuels sont fournis ensemble. Les références aux images et compendiums du monde de préparation pointent vers le module.
+Les packs et les visuels sont fournis ensemble. Les renvois du Livre de règles pointent vers le journal du module.
