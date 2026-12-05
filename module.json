@@ -218,10 +218,14 @@
     }
   ],
   "esmodules": [
-    "scripts/stress-animation.mjs"
+    "scripts/stress-animation.mjs",
+    "scripts/macro-hotbar.mjs",
+    "scripts/game-pause.mjs",
+    "scripts/threat-controls.mjs"
   ],
   "styles": [
     "styles/roll-table-contrast.css",
-    "styles/stress-animation.css"
+    "styles/stress-animation.css",
+    "styles/game-pause.css"
   ]
 }

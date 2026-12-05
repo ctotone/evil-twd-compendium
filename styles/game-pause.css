@@ -1,0 +1,31 @@
+body.game #pause {
+  top: 50%;
+  translate: 0 -50%;
+  height: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 18px 16px 18px;
+  gap: 0;
+  background: linear-gradient(to right, transparent, rgb(20 12 13 / 48%) 40% 60%, transparent);
+}
+
+body.game #pause > img {
+  content: url("../assets/icons/divers/menace_image.webp");
+  width: clamp(120px, 22vmin, 150px);
+  height: auto;
+  position: static;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 8px rgb(0 0 0 / 60%));
+}
+
+body.game #pause > figcaption {
+  color: hsl(353, 24%, 85%);
+  font-family: "Nu Gothic", sans-serif;
+  font-size: 1.7rem;
+  text-shadow: 0 3px 5px rgb(0 0 0);
+  margin-top: 30px;
+}
+
+body.game #pause.paused {
+  animation: none;
+}
