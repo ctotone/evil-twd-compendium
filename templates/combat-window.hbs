@@ -1,0 +1,183 @@
+{{#*inline "battlePortraitMedia"}}
+  {{#if animated}}
+    <video src="{{image}}" muted autoplay loop playsinline aria-hidden="true"></video>
+  {{else}}
+    <img src="{{image}}" alt="">
+  {{/if}}
+{{/inline}}
+<div class="twd-battle twdu standard-form{{#unless isGM}} twd-battle-player{{/unless}}" data-battle-drop>
+  {{#if combat}}
+    <div class="twd-battle-toolbar group">
+      <div>
+        {{#if combat.name}}<div class="twd-battle-name">{{combat.name}}</div>{{/if}}
+        <strong>Round {{round}} - {{phase}}</strong>
+        {{#unless resolution}}
+          {{#if missing}}<span class="twd-battle-missing">{{missing}} sans action</span>{{/if}}
+        {{/unless}}
+      </div>
+      {{#if isGM}}
+        <div class="twd-battle-buttons">
+          {{#if resolution}}
+            <button type="button" class="twd-battle-icon" data-action="previousPhase"
+                    aria-label="Type d’action précédent"
+                    data-tooltip-html="<strong>Type d’action précédent</strong><br>Revenir au premier combattant du groupe précédent."
+                    {{#unless canPreviousPhase}}disabled{{/unless}}>
+              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="twd-battle-icon" data-action="nextPhase"
+                    aria-label="Type d’action suivant"
+                    data-tooltip-html="<strong>Type d’action suivant</strong><br>Passer au premier combattant du groupe suivant."
+                    {{#unless canNextPhase}}disabled{{/unless}}>
+              <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="twd-battle-primary" data-action="nextRound"
+                    data-tooltip-html="<strong>Round suivant</strong><br>Rouvrir les choix en gardant les actions précédentes présélectionnées.">
+              <i class="fa-solid fa-forward-step" aria-hidden="true"></i> Round suivant
+            </button>
+          {{else}}
+            <button type="button" class="twd-battle-primary" data-action="resolve"
+                    data-tooltip-html="<strong>Lancer le round</strong><br>Verrouiller les choix et regrouper les combattants par action."
+                    {{#unless hasAction}}disabled{{/unless}}>
+              <i class="fa-solid fa-play" aria-hidden="true"></i> Lancer le round
+            </button>
+          {{/if}}
+          <button type="button" class="twd-battle-icon" data-action="showPlayers"
+                  aria-label="Afficher l’interface de combat aux joueurs"
+                  data-tooltip-html="<strong>Afficher l’interface de combat aux joueurs</strong><br>Ouvrir cette rencontre chez les joueurs connectés dont la fenêtre est fermée.">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+          </button>
+          <button type="button" data-action="endBattle" class="twd-battle-icon"
+                  aria-label="Terminer le combat"
+                  data-tooltip-html="<strong>Terminer le combat</strong><br>Clôturer la rencontre et fermer les fenêtres de combat après confirmation.">
+            <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+          </button>
+        </div>
+      {{/if}}
+    </div>
+  {{/if}}
+
+  <div class="twd-battle-list">
+    {{#each groups as |group|}}
+      {{#if group.rows}}
+        <section class="group" aria-labelledby="twd-battle-group-{{@index}}"
+                 {{#if group.side}}data-battle-side="{{group.side}}"{{/if}}
+                 {{#if group.id}}data-battle-action="{{group.id}}"{{/if}} {{#if group.current}}aria-current="step"{{/if}}>
+          <h2 id="twd-battle-group-{{@index}}" class="subheader m-0 p-1 border-bottom">
+            {{#if group.canJump}}
+              <button type="button" class="twd-battle-phase-jump" data-action="jumpPhase" data-battle-phase="{{group.id}}"
+                      data-tooltip-html="<strong>{{group.label}}</strong><br>Passer au premier combattant de ce groupe.">
+            {{/if}}
+            {{#if group.icon}}<i class="fa-solid {{group.icon}}" aria-hidden="true"></i>{{/if}}
+            {{#if group.label}}{{group.label}}{{else}}Combattants{{/if}}
+            {{#if group.canJump}}</button>{{/if}}
+          </h2>
+          <div class="p-2">
+            {{#each group.rows as |row|}}
+            <div class="twd-battle-row{{#if row.hidden}} is-hidden{{/if}}{{#if row.defeated}} is-defeated{{/if}}{{#if row.chosen}} has-action{{/if}}"
+                 data-battle-combatant="{{row.id}}">
+              <span class="twd-battle-portrait" data-tooltip-text="{{row.name}}">
+                {{> battlePortraitMedia row}}
+              </span>
+              <strong class="twd-battle-character" title="{{row.name}}">{{row.name}}</strong>
+              {{#if row.showActions}}
+                <div class="twd-battle-actions" role="group" aria-label="Action de {{row.name}}">
+                  {{#if row.canChoose}}
+                    {{#each row.actions as |choice|}}
+                      <button type="button" class="twd-battle-icon" data-action="chooseAction"
+                              data-battle-action="{{choice.id}}" aria-pressed="{{choice.active}}"
+                              aria-label="{{choice.label}}" {{#if choice.disabled}}disabled{{/if}}
+                              data-tooltip-html="<strong>{{choice.label}}</strong><br>{{#if choice.disabled}}Cette phase est déjà passée.{{else}}{{choice.hint}}{{/if}}">
+                        <i class="fa-solid {{choice.icon}}" aria-hidden="true"></i>
+                      </button>
+                    {{/each}}
+                  {{else}}
+                    {{#if row.chosen}}
+                      <span class="twd-battle-selected" data-battle-action="{{row.chosen.id}}"
+                            {{#if @root.isGM}}role="img" aria-label="{{row.chosen.label}}"{{/if}}
+                            data-tooltip-html="<strong>{{row.chosen.label}}</strong><br>{{row.chosen.hint}}">
+                        <span class="twd-battle-choice-icon" aria-hidden="true"><i class="fa-solid {{row.chosen.icon}}"></i></span>
+                        {{#unless @root.isGM}}<span class="twd-battle-choice-label">{{row.chosen.label}}</span>{{/unless}}
+                      </span>
+                    {{/if}}
+                  {{/if}}
+                </div>
+              {{/if}}
+              {{#if @root.isGM}}
+                <div class="twd-battle-buttons twd-battle-controls">
+                  <button type="button" class="twd-battle-icon" data-action="hideCombatant" aria-pressed="{{row.hidden}}"
+                          aria-label="{{#if row.hidden}}Révéler dans la rencontre{{else}}Masquer dans la rencontre{{/if}}"
+                          data-tooltip-html="{{#if row.hidden}}<strong>Révéler dans la rencontre</strong><br>Afficher ce combattant aux joueurs.{{else}}<strong>Masquer dans la rencontre</strong><br>Cacher ce combattant aux joueurs dans le suivi de combat.{{/if}}">
+                    <i class="fa-solid fa-eye-slash" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="twd-battle-icon" data-action="defeatCombatant" aria-pressed="{{row.defeated}}"
+                          aria-label="{{#if row.defeated}}Remettre en combat{{else}}Marquer hors combat{{/if}}"
+                          data-tooltip-html="{{#if row.defeated}}<strong>Remettre en combat</strong><br>Retirer le statut Hors combat.{{else}}<strong>Marquer hors combat</strong><br>Appliquer le statut Hors combat à ce combattant.{{/if}}">
+                    <i class="fa-solid fa-skull" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="twd-battle-icon" data-action="pingToken" {{#unless row.canPing}}disabled{{/unless}}
+                          aria-label="Pointer le token"
+                          data-tooltip-html="<strong>Pointer le token</strong><br>Signaler sa position sur la scène.">
+                    <i class="fa-solid fa-bullseye" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="twd-battle-icon" data-action="removeCombatant"
+                          aria-label="Retirer du combat"
+                          data-tooltip-html="<strong>Retirer du combat</strong><br>Retirer ce combattant de la rencontre.">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                  </button>
+                  {{#if row.friendly}}
+                    <button type="button" class="twd-battle-icon" data-action="shareAction" aria-pressed="{{row.shared}}"
+                            aria-label="{{#if row.shared}}Reprendre la main{{else}}Donner la main aux joueurs{{/if}}"
+                            data-tooltip-html="{{#if row.shared}}<strong>Reprendre la main</strong><br>Réserver au MJ le choix de l’action de ce PNJ.{{else}}<strong>Donner la main aux joueurs</strong><br>Révéler ce PNJ dans la rencontre et laisser les joueurs choisir son action.{{/if}}">
+                      <i class="fa-solid fa-handshake" aria-hidden="true"></i>
+                    </button>
+                  {{/if}}
+                </div>
+              {{/if}}
+            </div>
+            {{/each}}
+          </div>
+        </section>
+      {{/if}}
+    {{/each}}
+  </div>
+  {{#if showOrder}}
+      <section class="group" aria-labelledby="twd-battle-order-title">
+        <h2 id="twd-battle-order-title" class="subheader m-0 p-1 border-bottom">Ordre des actions</h2>
+        {{#if orderPreview}}
+          <div class="twd-battle-order twd-battle-order-content p-2" role="list" aria-labelledby="twd-battle-order-title">
+            {{#each orderPreview as |phase|}}
+              <div class="twd-battle-order-phase" role="presentation">
+                <span class="twd-battle-order-icon" data-tooltip-text="{{phase.label}}" aria-hidden="true">
+                  <i class="fa-solid {{phase.icon}}"></i>
+                </span>
+                <div class="twd-battle-order-portraits" role="presentation">
+                  {{#each phase.rows as |row|}}
+                    <span class="twd-battle-portrait" role="listitem" aria-label="{{row.name}}" data-tooltip-text="{{row.name}}">
+                      {{> battlePortraitMedia row}}
+                    </span>
+                  {{/each}}
+                </div>
+              </div>
+            {{/each}}
+          </div>
+        {{else}}
+          <p class="twd-battle-order-content m-0 p-2">Aucune action choisie.</p>
+        {{/if}}
+      </section>
+  {{/if}}
+
+  {{#if isGM}}
+    <div class="twd-battle-drop group">
+      <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+      <span>Glisser un personnage ou un token ici</span>
+      {{#unless combat}}
+        <button type="button" data-action="createBattle"
+                data-tooltip-html="<strong>Créer une rencontre</strong><br>Ouvrir une nouvelle rencontre de combat vide.">
+          Créer une rencontre
+        </button>
+      {{/unless}}
+    </div>
+  {{else}}
+    {{#unless hasRows}}<p>Aucun combattant à afficher.</p>{{/unless}}
+  {{/if}}
+</div>

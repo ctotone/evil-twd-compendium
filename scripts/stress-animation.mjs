@@ -12,9 +12,8 @@ Hooks.once("ready", () => {
   if (game.system.id !== "twdu") return;
 
   Hooks.on("createChatMessage", onCreateChatMessage);
-  game.modules.get(MODULE_ID).api = {
-    previewStressAnimation: () => enqueueAnimation(() => true)
-  };
+  const module = game.modules.get(MODULE_ID);
+  (module.api ??= {}).previewStressAnimation = () => enqueueAnimation(() => true);
 });
 
 function hasNewStressOne(roll) {
