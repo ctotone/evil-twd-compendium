@@ -13,11 +13,12 @@ if (document.getElementById(id)) {
 const moduleId = "evil-twd-compendium";
 const groups = [
   {
-    label: "Générateur",
+    label: "Gestion partie",
     entries: [
-      { key: "exploration", tooltip: "Tire un lieu, son contenu et une trouvaille pour le MJ.", icon: "tables/exploration-fouilles.webp", label: "Exploration et fouilles", aliases: ["Exploration et fouille", "Générateur de lieux"], signature: "data-exploration" },
-      { key: "npc", tooltip: "Génère un PNJ, sa réaction, ses problèmes et son équipement.", icon: "tables/survivants-rencontres.webp", label: "Génération PNJ", aliases: ["Rencontre improvisée", "Génération de PNJ", "Générateur PNJ"], signature: "twd-macro-rencontre-improvisee" },
-      { key: "threat", tooltip: "Tire la menace du lieu et le délai d’arrivée des rôdeurs.", icon: "tables/rodeurs.webp", label: "Génération menace", aliases: ["Les rôdeurs approchent", "Génération de menace", "Générateur de menace"], signature: "twd-macro-rodeurs-approchent" }
+      { key: "threatManager", tooltip: "Modifie le niveau de menace et le synchronise avec la jauge TWDU.", icon: "divers/menace_icone.webp", label: "Gestion de la menace", aliases: ["Gestion menace", "Gestion de menace", "MJ - Niveau de menace"], signature: "twd-macro-gestion-menace" },
+      { key: "horde", tooltip: "Aide le MJ à gérer un combat contre une horde : seuil, succès et conséquences à chaque round.", icon: "divers/horde_icone.webp", label: "Gestion de Horde", aliases: ["Horde", "Pense-bête Horde", "Gestion de combat contre horde", "MJ - Combat de Horde"], signature: "twd-macro-horde" },
+      { key: "perils", tooltip: "Consulte les règles et résous les jets des autres périls, comme les chutes, les feux et les poisons.", icon: "tables/submerge-par-la-peur.webp", label: "Autres périls", aliases: ["MJ - Autres périls"], signature: "twd-macro-autres-perils" },
+      { key: "sessionEnd", macroId: "aHueazCMRwioiME8", tooltip: "Accéder à l’outil de fin de session avec les animations d’XP et Surmonter sa peur", icon: "divers/icone_xp.webp", label: "XP et fin de session", aliases: ["MJ - XP fin de session", "MJ – Fin de séance"], signature: "data-twd-session-animation" }
     ]
   },
   {
@@ -31,11 +32,11 @@ const groups = [
     ]
   },
   {
-    label: "Gestion partie",
+    label: "Générateur",
     entries: [
-      { key: "threatManager", tooltip: "Modifie le niveau de menace et le synchronise avec la jauge TWDU.", icon: "divers/menace_icone.webp", label: "Gestion de la menace", aliases: ["Gestion menace", "Gestion de menace", "MJ - Niveau de menace"], signature: "twd-macro-gestion-menace" },
-      { key: "horde", tooltip: "Aide le MJ à gérer un combat contre une horde : seuil, succès et conséquences à chaque round.", icon: "divers/horde_icone.webp", label: "Gestion de Horde", aliases: ["Horde", "Pense-bête Horde", "Gestion de combat contre horde", "MJ - Combat de Horde"], signature: "twd-macro-horde" },
-      { key: "perils", tooltip: "Consulte les règles et résous les jets des autres périls, comme les chutes, les feux et les poisons.", icon: "tables/submerge-par-la-peur.webp", label: "Autres périls", aliases: ["MJ - Autres périls"], signature: "twd-macro-autres-perils" }
+      { key: "exploration", tooltip: "Tire un lieu, son contenu et une trouvaille pour le MJ.", icon: "tables/exploration-fouilles.webp", label: "Exploration et fouilles", aliases: ["Exploration et fouille", "Générateur de lieux"], signature: "data-exploration" },
+      { key: "npc", tooltip: "Génère un PNJ, sa réaction, ses problèmes et son équipement.", icon: "tables/survivants-rencontres.webp", label: "Génération PNJ", aliases: ["Rencontre improvisée", "Génération de PNJ", "Générateur PNJ"], signature: "twd-macro-rencontre-improvisee" },
+      { key: "threat", tooltip: "Tire la menace du lieu et le délai d’arrivée des rôdeurs.", icon: "tables/rodeurs.webp", label: "Génération menace", aliases: ["Les rôdeurs approchent", "Génération de menace", "Générateur de menace"], signature: "twd-macro-rodeurs-approchent" }
     ]
   }
 ];
@@ -53,7 +54,8 @@ function findMatchingMacro(macros, entry) {
     !["console mj", "mj console mj", "mj console"].includes(normalize(macro.name ?? ""))
   );
   const names = [entry.label, ...entry.aliases].map(normalize);
-  return candidates.find(macro => names.includes(normalize(macro.name ?? "")))
+  return candidates.find(macro => entry.macroId && (macro.id ?? macro._id) === entry.macroId)
+    ?? candidates.find(macro => names.includes(normalize(macro.name ?? "")))
     ?? candidates.find(macro => macro.command?.includes(entry.signature));
 }
 
@@ -87,13 +89,13 @@ if (document.getElementById(id)) return;
 const panel = new foundry.applications.api.DialogV2({
   id,
   window: { title: "TWD — Console MJ", minimizable: true, resizable: true },
-  position: { width: Math.min(560, window.innerWidth - 24) },
+  position: { width: Math.min(440, window.innerWidth - 24) },
   content: `
-    <div class="twdu flexcol gap-med" data-console-mj>
+    <div class="twdu flexcol" data-console-mj>
       ${groups.map(group => `
         <section class="group" aria-label="${group.label}">
           <h2 class="subheader m-0 p-1 border-bottom">${group.label}</h2>
-          <div class="standard-form p-2" data-console-grid="${group.entries.length}">
+          <div data-console-grid>
             ${group.entries.map(entry => `
               <div data-console-tile>
                 <button type="button" data-console-shortcut="${entry.key}" aria-labelledby="${id}-${entry.key}"></button>
@@ -119,26 +121,36 @@ if (footerClose) {
 const content = panel.element.querySelector("[data-console-mj]");
 const style = document.createElement("style");
 style.textContent = `
+  [data-console-mj] {
+    gap: .4rem;
+  }
   [data-console-mj] [data-console-grid] {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 5.5rem));
     align-items: start;
-    gap: .65rem;
-  }
-  [data-console-mj] [data-console-grid="4"],
-  [data-console-mj] [data-console-grid="5"] {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+    justify-content: center;
+    gap: .75rem;
+    padding: .35rem;
   }
   [data-console-mj] [data-console-tile] {
     display: grid;
-    gap: .3rem;
+    gap: .35rem;
     justify-items: center;
     min-width: 0;
     text-align: center;
   }
+  [data-console-mj] [data-console-grid] > :last-child:nth-child(4n+1) {
+    translate: calc(150% + 1.125rem);
+  }
+  [data-console-mj] [data-console-grid]:has(> :last-child:nth-child(4n+2)) > :nth-last-child(-n+2) {
+    translate: calc(100% + .75rem);
+  }
+  [data-console-mj] [data-console-grid]:has(> :last-child:nth-child(4n+3)) > :nth-last-child(-n+3) {
+    translate: calc(50% + .375rem);
+  }
   [data-console-mj] [data-console-shortcut] {
     width: 100%;
-    max-width: 8.5rem;
+    max-width: 5.5rem;
     height: auto;
     aspect-ratio: 1;
     padding: 0;

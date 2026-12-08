@@ -2,11 +2,13 @@ const MODULE_ID = "evil-twd-compendium";
 const IMAGE_URL = new URL("../assets/animation/Merder.png", import.meta.url).href;
 const SOUND_URL = new URL("../assets/animation/son_merder.mp3", import.meta.url).href;
 const DURATION = 5_000;
+const SESSION_DURATION = 20_000;
 const LEGACY_SETTINGS = "stressAnimation";
 const MODE_SETTING = "stressAnimationMode";
 const VOLUME_SETTING = "stressAnimationVolume";
 const MODES = { card: "Carte de chat", automatic: "Lancement automatique", disabled: "Désactivé" };
 const PLAY_QUERY = `${MODULE_ID}.playStressAnimation`;
+const SESSION_PLAY_QUERY = `${MODULE_ID}.playSessionAnimation`;
 const SOURCE_FLAG = "stressAnimationSource";
 const BUTTON_CLASS = "evil-twd-play-stress-animation";
 const CHAT_RENDER_TIMEOUT = 15_000;
@@ -38,18 +40,27 @@ Hooks.once("init", () => {
     default: 20
   });
   Hooks.on("renderSettingsConfig", (_app, html) => {
-    const modeRow = html.querySelector(`[name="${MODULE_ID}.${MODE_SETTING}"]`)?.closest(".form-group");
-    const volumeRow = html.querySelector(`[name="${MODULE_ID}.${VOLUME_SETTING}"]`)?.closest(".form-group");
-    if (!modeRow || !volumeRow || modeRow.closest(".evil-twd-animation-settings")) return;
-
-    const fieldset = document.createElement("fieldset");
-    fieldset.className = "evil-twd-animation-settings";
-    const legend = document.createElement("legend");
-    legend.textContent = "Animation « Tu as merdé »";
-    modeRow.before(fieldset);
-    fieldset.append(legend, modeRow, volumeRow);
+    groupSettingsRows(html, [MODE_SETTING, VOLUME_SETTING], "Animation « Tu as merdé »",
+      "Règle l’animation proposée ou lancée quand un joueur obtient au moins un 1 sur un dé de stress.");
   });
 });
+
+export function groupSettingsRows(html, keys, title, description) {
+  const rows = keys.map(key => html.querySelector(`[name="${MODULE_ID}.${key}"]`)?.closest(".form-group"));
+  const [first] = rows;
+  if (!first || rows.some(row => !row) || first.closest(".evil-twd-settings-group")) return;
+
+  const fieldset = document.createElement("fieldset");
+  fieldset.className = "evil-twd-settings-group";
+  const legend = document.createElement("legend");
+  legend.textContent = title;
+  const intro = document.createElement("p");
+  intro.className = "evil-twd-settings-description";
+  intro.textContent = description;
+  first.before(fieldset);
+  fieldset.append(legend, intro, ...rows);
+  return fieldset;
+}
 
 function getStoredSetting(key) {
   return game.settings.storage.get("world").getSetting(`${MODULE_ID}.${key}`);
@@ -81,9 +92,45 @@ Hooks.once("ready", () => {
     enqueueAnimation(() => getAnimationMode() === "card" && Boolean(getVisibleStressRoll(messageId)));
     return true;
   };
+  CONFIG.queries[SESSION_PLAY_QUERY] = ({ key }, { user }) => {
+    if (!user.isGM) return false;
+    const imageUrl = getSessionImageUrl(key);
+    if (!imageUrl) return false;
+    enqueueSessionAnimation(imageUrl);
+    return true;
+  };
   const module = game.modules.get(MODULE_ID);
   (module.api ??= {}).previewStressAnimation = () => enqueueAnimation(() => true);
+  module.api.playSessionAnimation = playSessionAnimation;
 });
+
+function getSessionImageUrl(key) {
+  const file = key === "surmonter-peur" ? "fin_session_surmonter_peur.png"
+    : /^[1-6]$/.test(key) ? `fin_session_xp_${key}.png` : null;
+  return file ? new URL(`../assets/animation/${file}`, import.meta.url).href : null;
+}
+
+async function playSessionAnimation(key, { optional = false } = {}) {
+  if (!game.user.isGM) return;
+  const imageUrl = getSessionImageUrl(key);
+  if (!imageUrl) throw new Error("Animation de fin de séance inconnue.");
+
+  const image = new Image();
+  image.src = imageUrl;
+  try {
+    await image.decode();
+  } catch {
+    if (optional) return;
+    throw new Error(`Animation indisponible : ${imageUrl.split("/").at(-1)}.`);
+  }
+
+  const recipients = game.users.filter(user => user.active && user.id !== game.user.id);
+  await Promise.all([
+    enqueueSessionAnimation(imageUrl),
+    ...recipients.map(user => user.query(SESSION_PLAY_QUERY, { key }, { timeout: 5000 })
+      .catch(error => console.warn(`${MODULE_ID} | Envoi de l’animation de fin de séance`, error)))
+  ]);
+}
 
 function hasNewStressOne(roll) {
   return roll.dice.some(die => {
@@ -179,28 +226,42 @@ function onRenderChatMessage(message, html) {
   });
 }
 
-function enqueueAnimation(canDisplay) {
+function enqueueSessionAnimation(imageUrl) {
+  return enqueueAnimation(() => true, {
+    imageUrl,
+    soundUrl: null,
+    closeLabel: "Fermer l’animation de fin de séance",
+    duration: SESSION_DURATION
+  });
+}
+
+function enqueueAnimation(canDisplay, options) {
   animationQueue = animationQueue.then(async () => {
-    if (canDisplay()) await showAnimation(canDisplay);
-  }).catch(error => console.warn(`${MODULE_ID} | Stress animation`, error));
+    if (canDisplay()) await showAnimation(canDisplay, options);
+  }).catch(error => console.warn(`${MODULE_ID} | Animation`, error));
   return animationQueue;
 }
 
-async function showAnimation(canDisplay) {
+async function showAnimation(canDisplay, {
+  imageUrl = IMAGE_URL,
+  soundUrl = SOUND_URL,
+  closeLabel = "Fermer l’animation de stress",
+  duration = DURATION
+} = {}) {
   const image = new Image();
-  image.src = IMAGE_URL;
+  image.src = imageUrl;
   image.alt = "";
   image.draggable = false;
   await image.decode();
   if (!canDisplay()) return;
-  const volume = game.settings.get(MODULE_ID, VOLUME_SETTING);
-  const sound = volume > 0 ? new Audio(SOUND_URL) : null;
+  const volume = soundUrl ? game.settings.get(MODULE_ID, VOLUME_SETTING) : 0;
+  const sound = volume > 0 ? new Audio(soundUrl) : null;
   if (sound) sound.volume = volume / 100;
 
   const overlay = document.createElement("button");
   overlay.type = "button";
   overlay.className = "evil-twd-stress-animation";
-  overlay.setAttribute("aria-label", "Fermer l’animation de stress");
+  overlay.setAttribute("aria-label", closeLabel);
   overlay.append(image);
 
   document.body.append(overlay);
@@ -210,7 +271,7 @@ async function showAnimation(canDisplay) {
     { opacity: 1, offset: 0.1 },
     { opacity: 1, offset: 0.85 },
     { opacity: 0 }
-  ], { duration: DURATION, fill: "both" });
+  ], { duration, fill: "both" });
   overlay.addEventListener("click", () => fade.finish(), { once: true });
 
   try {

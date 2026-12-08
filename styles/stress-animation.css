@@ -1,4 +1,4 @@
-#settings-config fieldset.evil-twd-animation-settings {
+#settings-config fieldset.evil-twd-settings-group {
   display: flex;
   flex-direction: column;
   gap: .75rem;
@@ -9,7 +9,7 @@
   border-radius: 4px;
 }
 
-#settings-config fieldset.evil-twd-animation-settings > legend {
+#settings-config fieldset.evil-twd-settings-group > legend {
   width: auto;
   margin: 0;
   padding: 0 .35rem;
@@ -18,22 +18,75 @@
   text-align: left;
 }
 
-#settings-config fieldset.evil-twd-animation-settings:has(> .form-group):not(:has(> .form-group:not([hidden]))) {
+#settings-config fieldset.evil-twd-settings-group:has(> .form-group):not(:has(> .form-group:not([hidden]))) {
   display: none;
 }
 
-.chat-message:has(.message-content .evil-twd-stress-card) {
-  background: url(/systems/twdu/assets/images/background.webp) center / cover no-repeat;
+#settings-config .evil-twd-settings-description {
+  margin: 0 0 .25rem;
+  color: var(--color-text-secondary);
+  font-size: .9em;
 }
 
-.evil-twd-stress-card {
-  padding: .35rem;
+#settings-config fieldset.evil-twd-reminder-settings {
+  gap: .3rem;
 }
 
-.evil-twd-stress-card > h2.walker {
+#settings-config .evil-twd-reminder-settings > .form-group:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: .6rem;
+  margin: 0;
+  padding: .15rem 0;
+}
+
+#settings-config .evil-twd-reminder-settings > .form-group > label {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+#settings-config .evil-twd-reminder-settings > .form-group > .form-fields {
+  grid-area: 1 / 2;
+  justify-self: end;
+  margin: 0;
+}
+
+#settings-config .evil-twd-reminder-settings input[type="checkbox"] {
+  margin: 0;
+}
+
+.chat-message:has(.message-content :is(.evil-twd-stress-card, .evil-twd-rule-card)) {
+  position: relative;
+  background:
+    linear-gradient(rgb(54 111 166 / 43%), rgb(54 111 166 / 57%)),
+    url(/systems/twdu/assets/images/background.webp) center / cover no-repeat;
+
+  > .message-header {
+    position: absolute;
+    inset: .25rem .4rem auto auto;
+    z-index: 1;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    &:not(:has(.message-delete)),
+    > :not(.message-metadata),
+    > .message-metadata > :not(.message-delete) {
+      display: none;
+    }
+  }
+}
+
+:is(.evil-twd-stress-card, .evil-twd-rule-card) {
+  padding: 0 .35rem .25rem;
+}
+
+:is(.evil-twd-stress-card, .evil-twd-rule-card) > h2.walker {
   height: auto;
   margin: 0 0 .45rem;
-  padding: .15rem 0 0;
+  padding: .1rem 1rem 0;
   border: 0;
   font-size: 1.15rem;
   line-height: 1.1;
@@ -50,6 +103,28 @@
   padding: .35em .6em;
   font: inherit;
   line-height: 1.2;
+}
+
+.application.evil-twd-rule-dialog .window-content {
+  color: #29251e;
+  background: #e9e3d5 url(/systems/twdu/assets/images/background.webp) center / cover no-repeat;
+}
+
+.evil-twd-rule-dialog .dialog-content > ul {
+  margin: 0;
+  padding: .65rem .75rem .65rem 1.8rem;
+  border: 1px solid #6f2b2b;
+  border-radius: 4px;
+}
+
+.evil-twd-rule-dialog .dialog-content li + li {
+  margin-top: .35rem;
+}
+
+.evil-twd-rule-dialog .window-content button {
+  color: #29251e;
+  background: #f7f2e7;
+  border: 1px solid #89544f;
 }
 
 body:has(> .evil-twd-stress-animation) #dice-box-canvas {
