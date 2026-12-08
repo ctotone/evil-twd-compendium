@@ -1,10 +1,12 @@
+import { migrateWorldMacros } from "./macro-migration.mjs";
+
 const MODULE_ID = "evil-twd-compendium";
 const MACRO_PACK = `${MODULE_ID}.twd-macros`;
 const SHORTCUT_FLAG = "hotbarShortcutHandled";
 const FIRST_PAGE_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const SHORTCUTS = {
   gm: { id: "OPaeAR6nzXsL2gRE", name: "MJ - Console MJ" },
-  player: { id: "aEXLmaYbjAl1Dnwd", name: "D6 / 66 / 666" }
+  player: { id: "aEXLmaYbjAl1Dnwd", name: "Console joueur", previousName: "D6 / 66 / 666" }
 };
 
 let pending = Promise.resolve();
@@ -13,17 +15,24 @@ Hooks.once("ready", () => {
   if (game.system.id !== "twdu") return;
 
   if (game.user.isActiveGM) {
+    queueTask(migrateWorldMacros, "Migration des macros");
     for (const user of game.users) queueShortcut(user.id);
   }
 
   Hooks.on("userConnected", (user, connected) => {
-    if (connected && game.user.isActiveGM) queueShortcut(user.id);
+    if (!game.user.isActiveGM) return;
+    if (user.isGM) queueTask(migrateWorldMacros, "Migration des macros");
+    if (connected) queueShortcut(user.id);
   });
 });
 
 function queueShortcut(userId) {
-  pending = pending.then(() => placeShortcut(userId)).catch(error => {
-    console.warn(`${MODULE_ID} | Installation du raccourci (${userId})`, error);
+  queueTask(() => placeShortcut(userId), `Installation du raccourci (${userId})`);
+}
+
+function queueTask(task, description) {
+  pending = pending.then(task).catch(error => {
+    console.warn(`${MODULE_ID} | ${description}`, error);
   });
 }
 
@@ -56,7 +65,8 @@ async function placeShortcut(userId) {
 function findShortcutSlot(user, shortcut, sourceUuid) {
   const hasShortcut = Object.values(user.hotbar).some(id => {
     const macro = game.macros.get(id);
-    return macro && (macro.name === shortcut.name || macro._stats?.compendiumSource === sourceUuid);
+    return macro && (macro.name === shortcut.name || macro.name === shortcut.previousName
+      || macro._stats?.compendiumSource === sourceUuid);
   });
   if (!hasShortcut) return FIRST_PAGE_SLOTS.find(slot => !(slot in user.hotbar));
 }

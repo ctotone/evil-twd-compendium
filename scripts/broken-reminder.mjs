@@ -1,3 +1,6 @@
+import { requestCriticalInjury } from "./actions/critical-injury.mjs";
+import { openHorde } from "./actions/horde.mjs";
+
 import { groupSettingsRows } from "./stress-animation.mjs";
 
 const MODULE_ID = "evil-twd-compendium";
@@ -14,8 +17,6 @@ const APPLIED_FLAG = "criticalInjuryApplied";
 const THREAT_FLAG = "threatReminder";
 const STRESS_FLAG = "stressBreakingPointReminder";
 const INJURY_ROLL_FLAGS = { delay: "criticalInjuryDelay", recovery: "criticalInjuryRecovery" };
-const CRITICAL_INJURY_MACRO = "6s3CpKxE0O5lOOZM";
-const HORDE_MACRO = "wMAg4bf3UoADHDn5";
 const CRITICAL_INJURY_TABLE = "TWDTableCS000005";
 const FATAL_DELAY_UNITS = { minutes: "minutes", hours: "heures", days: "jours" };
 const RECOVERY_UNITS = { ...FATAL_DELAY_UNITS, weeks: "semaines", months: "mois" };
@@ -257,7 +258,7 @@ function showThreatRule() {
     </ul>`,
     render: (_event, dialog) => {
       dialog.element.querySelector("[data-twd-open-horde]")?.addEventListener("click", event => {
-        return executeReminderMacro(event, HORDE_MACRO, "Impossible d’ouvrir le combat de horde.");
+        return runReminderAction(event, openHorde, "Impossible d’ouvrir le combat de horde.");
       });
     },
     ok: { label: "Fermer" }
@@ -357,21 +358,19 @@ function showBrokenRule() {
     </ul>`,
     render: (_event, dialog) => {
       dialog.element.querySelector("[data-twd-critical-injury]")?.addEventListener("click", event => {
-        return executeReminderMacro(event, CRITICAL_INJURY_MACRO, "Impossible de publier la demande de jet de blessure critique.");
+        return runReminderAction(event, requestCriticalInjury, "Impossible de publier la demande de jet de blessure critique.");
       });
     },
     ok: { label: "Fermer" }
   });
 }
 
-async function executeReminderMacro(event, macroId, failureMessage) {
+async function runReminderAction(event, action, failureMessage) {
   if (!game.user.isGM) return;
   const button = event.currentTarget;
   button.disabled = true;
   try {
-    const macro = await game.packs.get(`${MODULE_ID}.twd-macros`)?.getDocument(macroId);
-    if (!macro?.canExecute) throw new Error(`Macro indisponible : ${macroId}`);
-    await macro.execute();
+    await action();
   } catch (error) {
     console.warn(`${MODULE_ID} | Action du rappel MJ`, error);
     ui.notifications.warn(failureMessage);

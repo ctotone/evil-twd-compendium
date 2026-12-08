@@ -1,5 +1,26 @@
 # Reprise du module TWD
 
+## Publication 1.6.0 — 8 décembre 2026
+
+Paquet préparé pour la release **Evilbram - TWDU Assistant 1.6.0**, tag **1.6.0**. Le manifeste stable reste sur main et son téléchargement pointe vers le ZIP de la release. Le README utilise cette même version.
+
+Le ZIP a été rouvert et comparé aux sources de la phase clôturée. Les 17 compendiums, les 14 macros, les 30 pages du Livre de règles, les 361 références internes distinctes et les 380 assets ont été contrôlés. Les scripts et leur graphe d’imports ont passé le contrôle de syntaxe du Foundry Validation Toolkit 0.1.0. Son signalement du chemin horde_icone sans extension correspond à une résolution dynamique, dont le WebP a été vérifié. Le nom historique Merder.png génère un avertissement de casse. Les données de jeu des packs concordent entre DEV et dépôt. Une macro comporte seulement une différence de métadonnées de provenance, et la version du dépôt a été retenue.
+
+Les essais en jeu sont ceux rapportés par Evilbram à la clôture ci-dessous. L’installation de l’archive publiée reste à vérifier dans Foundry. Impact toolkit — candidate d’évolution pour les chemins d’assets dont l’extension est ajoutée dynamiquement.
+
+## Clôture de la phase de développement — 8 décembre 2026
+
+Phase clôturée par Evilbram. Base locale **1.5.0**, Foundry **14.371** et TWDU **5.0.0**. Cette phase est installée dans le DEV sur F: et présente dans les modifications locales de `main` sur D:. La version de distribution et le paquet de release seront traités lors d’une demande de publication.
+
+- Les 14 macros du pack **Macros MJ** appellent l’API du module. La Console MJ, les contrôles de menace et les rappels appellent directement les fonctions communes. Les commandes historiques reconnues peuvent être converties en conservant la macro du monde et sa case de raccourci.
+- La **Console joueur** remplace le raccourci D6 / 66 / 666 avec le même identifiant et la même icône. Elle propose trois jets libres et quatre jets de table. Le chat affiche le résultat numérique, avec un bouton réservé au MJ sous le résultat. La blessure critique conserve le point de règle existant.
+- Les boutons joueur et MJ ouvrent la copie de la table déjà importée dans le monde, ou l’importent à la demande. Les modifications d’une copie locale sont conservées.
+- **Merder en combat**, **Fouilles (D666)** et **Attaque de rôdeur (D66)** totalisent 258 titres de résultats débarrassés de leur préfixe numérique. Les plages, descriptions, liens et identifiants sont conservés. Une table importée avant ce changement conserve ses titres d’origine.
+
+Validations en jeu rapportées par Evilbram pour la Console MJ, la menace, les jets joueur, le rappel Brisé, les textes des tables et le parcours final d’ouverture des tables. La conversion automatique des anciens raccourcis a été simulée, et un ancien raccourci de test a été remplacé manuellement avec succès. Les 39 fichiers de code, de style, de template, de manifeste, de README et d’icônes comparés à la clôture concordent entre le dépôt et le DEV. La syntaxe JavaScript et les enregistrements des packs modifiés ont été contrôlés. Impact sur le Foundry Validation Toolkit : aucun.
+
+## Historique — état au 3 décembre 2026
+
 État au 3 décembre 2026. Le dépôt `D:\Github\evil-twd-compendium` contient le module `evil-twd-compendium` en version `1.0.0`. Le titre dans Foundry est **Evilbram - Ressources The Walking Dead**. Cible actuelle : Foundry V14 avec TWDU 5.0.0.
 
 ## Module et installation
