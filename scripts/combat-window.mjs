@@ -7,6 +7,7 @@ const LOCK_FLAG = "battleResolution";
 const ACTION_FLAG = "battleAction";
 const SHARED_ACTION_FLAG = "battleActionShared";
 const INITIAL_INITIATIVE_FLAG = "battleInitialInitiative";
+const INITIAL_INITIATIVE = 0;
 const NAME_ORDER = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 const ACTIONS = [
   { id: "cover", label: "Se mettre à couvert", icon: "fa-shield-halved", hint: "Chercher un abri contre les attaques à distance." },
@@ -66,6 +67,11 @@ Hooks.once("ready", () => {
   Hooks.on("renderCombatTracker", renderBattleTracker);
   if (ui.combat.rendered) ui.combat.render();
 
+  Hooks.on("updateCombat", (combat, changes) => {
+    if (changes.flags?.[MODULE_ID]?.[BATTLE_FLAG] === undefined || ui.combat.viewed?.id !== combat.id) return;
+    ui.combat.render();
+  });
+
   Hooks.on("deleteCombat", combat => {
     if (combat.id !== combatWindow?.combatId) return;
     if (combatWindow.rendered || combatWindow.state === ApplicationV2.RENDER_STATES.RENDERING) {
@@ -111,6 +117,14 @@ Hooks.once("ready", () => {
     if (!resolution || !Number.isInteger(changes.turn) || options.evilTwdBattleReorder) return;
     const phaseIndex = Math.max(getPhaseProgress(combat, resolution), getPhaseIndex(combat.turns[changes.turn], resolution));
     if (phaseIndex !== resolution.phaseIndex) changes[`flags.${MODULE_ID}.${LOCK_FLAG}.phaseIndex`] = phaseIndex;
+  });
+
+  Hooks.on("preCreateCombatant", combatant => {
+    if (game.modules.get("twd-combat")?.active || !isBattleManaged(combatant.parent) || combatant.initiative != null) return;
+    combatant.updateSource({
+      initiative: INITIAL_INITIATIVE,
+      [`flags.${MODULE_ID}.${INITIAL_INITIATIVE_FLAG}`]: true
+    });
   });
 
   Hooks.on("preUpdateCombatant", (combatant, changes) => {
@@ -272,12 +286,16 @@ function renderBattleTracker(tracker, html) {
     if (game.user.isGM && group.id) {
       const button = makeTrackerButton(document, group.label, group.icon, "Passer au premier combattant de ce groupe.", run);
       button.classList.remove("icon", "fa-solid", group.icon);
+      button.classList.add("evil-twd-tracker-phase-title");
       button.dataset.evilTwdAction = "jumpPhase";
       button.dataset.battlePhase = group.id;
       button.append(icon, name);
       header.append(button);
     } else {
-      header.append(icon, name);
+      const title = document.createElement("span");
+      title.className = "evil-twd-tracker-phase-title";
+      title.append(icon, name);
+      header.append(title);
     }
     trackerList.append(header, ...members);
   }
@@ -631,7 +649,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!combat) return;
 
     switch (command) {
-      case "activateBattle": return combat.setFlag(MODULE_ID, BATTLE_FLAG, true);
+      case "activateBattle": return this.#activateBattle(combat);
       case "showPlayers": return this.#showPlayers(combat);
       case "resolve": return queueBattleUpdate(() => this.#resolve(combat));
       case "previousPhase": return queueBattleUpdate(() => this.#movePhase(combat, -1));
@@ -672,6 +690,13 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     if (combat) this.combatId = combat.id;
     return combat;
+  }
+
+  async #activateBattle(combat) {
+    if (!combat.getFlag(MODULE_ID, BATTLE_FLAG)) await combat.setFlag(MODULE_ID, BATTLE_FLAG, true);
+    const updates = combat.combatants.filter(combatant => combatant.initiative == null)
+      .map(combatant => ({ _id: combatant.id, initiative: INITIAL_INITIATIVE }));
+    if (updates.length) await combat.updateEmbeddedDocuments("Combatant", updates);
   }
 
   async #resolve(combat) {
@@ -789,13 +814,14 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       : { actorId: actor.id };
     const combatantSource = { actor: token?.actor ?? actor, token };
     const shared = isFriendlyNpc(combatantSource);
+    // The tracker can render as soon as the combatant is created.
+    await this.#activateBattle(combat);
     await combat.createEmbeddedDocuments("Combatant", [{
       ...dataToCreate,
       hidden: !shared && Boolean(token?.hidden || isGmCombatant(combatantSource)),
-      initiative: 1,
+      initiative: INITIAL_INITIATIVE,
       flags: { [MODULE_ID]: { [INITIAL_INITIATIVE_FLAG]: true, ...(shared ? { [SHARED_ACTION_FLAG]: true } : {}) } }
     }]);
-    if (!combat.getFlag(MODULE_ID, BATTLE_FLAG)) await combat.setFlag(MODULE_ID, BATTLE_FLAG, true);
   }
 
   async #chooseToken(candidates) {

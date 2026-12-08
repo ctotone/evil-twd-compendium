@@ -74,7 +74,7 @@ try {
   const content = await editor.enrichHTML(`
     <section class="twdu chat-card">
       <h2 class="center m-0 pi-1 header w-100 color-h0 text-center" style="font-size:20px">Attaque de rôdeur</h2>
-      <p>Un rôdeur vous a attrapé. Lancez un D66 pour découvrir les conséquences de l’attaque.</p>
+      <p>Un rôdeur a pris le dessus. Lancez un D66 pour découvrir les conséquences de l’attaque.</p>
       <div class="card-buttons" data-twd-walker-attack-card>[[/pr 1d6 * 10 + 1d6 # Attaque de rôdeur]]{Lancer le D66}</div>
     </section>
   `);

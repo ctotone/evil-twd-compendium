@@ -125,12 +125,19 @@
   font-weight: bold;
 }
 
-.evil-twd-tracker-group > button {
+.evil-twd-tracker-group > .evil-twd-tracker-phase-title {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
+  gap: .35rem;
   width: 100%;
   min-height: 0;
   height: auto;
-  padding: 0;
+  padding: 0 .2rem;
+  border: 1px solid #89544f;
+  background: #b7b3a3;
+  color: #484637;
   font: inherit;
 }
 

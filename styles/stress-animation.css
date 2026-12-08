@@ -1,3 +1,57 @@
+#settings-config fieldset.evil-twd-animation-settings {
+  display: flex;
+  flex-direction: column;
+  gap: .75rem;
+  min-width: 0;
+  margin: 0;
+  padding: .65rem .75rem .75rem;
+  border: 1px solid #6f2b2b;
+  border-radius: 4px;
+}
+
+#settings-config fieldset.evil-twd-animation-settings > legend {
+  width: auto;
+  margin: 0;
+  padding: 0 .35rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+#settings-config fieldset.evil-twd-animation-settings:has(> .form-group):not(:has(> .form-group:not([hidden]))) {
+  display: none;
+}
+
+.chat-message:has(.message-content .evil-twd-stress-card) {
+  background: url(/systems/twdu/assets/images/background.webp) center / cover no-repeat;
+}
+
+.evil-twd-stress-card {
+  padding: .35rem;
+}
+
+.evil-twd-stress-card > h2.walker {
+  height: auto;
+  margin: 0 0 .45rem;
+  padding: .15rem 0 0;
+  border: 0;
+  font-size: 1.15rem;
+  line-height: 1.1;
+  color: #503820;
+  background: none;
+  text-shadow: none;
+}
+
+.evil-twd-stress-card .evil-twd-play-stress-animation {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2em;
+  margin: 0;
+  padding: .35em .6em;
+  font: inherit;
+  line-height: 1.2;
+}
+
 body:has(> .evil-twd-stress-animation) #dice-box-canvas {
   z-index: 10001 !important; /* Dice So Nice sets this value inline. */
 }
