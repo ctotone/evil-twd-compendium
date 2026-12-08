@@ -5,7 +5,7 @@
   "type": "module",
   "url": "https://github.com/ctotone/evil-twd-compendium",
   "manifest": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json",
-  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.3.1.zip",
+  "download": "https://github.com/ctotone/evil-twd-compendium/releases/download/1.3.1/evil-twd-compendium-1.3.1.zip",
   "description": "Compendiums en français pour The Walking Dead Universe.",
   "compatibility": {
     "minimum": "14",
