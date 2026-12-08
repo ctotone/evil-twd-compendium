@@ -5,15 +5,18 @@
     <img src="{{image}}" alt="">
   {{/if}}
 {{/inline}}
+{{#*inline "battleHelpButton"}}
+  <button type="button" class="twd-battle-icon" data-action="showHelp"
+          aria-label="Aide au combat" data-tooltip-text="Aide au combat">
+    <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+  </button>
+{{/inline}}
 <div class="twd-battle twdu standard-form{{#unless isGM}} twd-battle-player{{/unless}}" data-battle-drop>
   {{#if combat}}
     <div class="twd-battle-toolbar group">
       <div>
         {{#if combat.name}}<div class="twd-battle-name">{{combat.name}}</div>{{/if}}
         <strong>Round {{round}} - {{phase}}</strong>
-        {{#unless resolution}}
-          {{#if missing}}<span class="twd-battle-missing">{{missing}} sans action</span>{{/if}}
-        {{/unless}}
       </div>
       {{#if isGM}}
         <div class="twd-battle-buttons">
@@ -36,8 +39,8 @@
             </button>
           {{else}}
             <button type="button" class="twd-battle-primary" data-action="resolve"
-                    data-tooltip-html="<strong>Lancer le round</strong><br>Verrouiller les choix et regrouper les combattants par action."
-                    {{#unless hasAction}}disabled{{/unless}}>
+                    data-tooltip-html="<strong>Lancer le round</strong><br>{{#if roundBlockReason}}{{roundBlockReason}}{{else}}Regrouper les combattants par action.{{/if}}"
+                    {{#if roundBlockReason}}aria-disabled="true"{{/if}}>
               <i class="fa-solid fa-play" aria-hidden="true"></i> Lancer le round
             </button>
           {{/if}}
@@ -51,9 +54,19 @@
                   data-tooltip-html="<strong>Terminer le combat</strong><br>Clôturer la rencontre et fermer les fenêtres de combat après confirmation.">
             <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
           </button>
+          {{> battleHelpButton}}
         </div>
+      {{else}}
+        {{> battleHelpButton}}
       {{/if}}
     </div>
+  {{else}}
+    {{#unless isGM}}
+      <div class="twd-battle-toolbar group">
+        <span>Aucun combattant à afficher.</span>
+        {{> battleHelpButton}}
+      </div>
+    {{/unless}}
   {{/if}}
 
   <div class="twd-battle-list">
@@ -169,8 +182,9 @@
   {{#if isGM}}
     <div class="twd-battle-drop group">
       <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
-      <span>Glisser un personnage ou un token ici</span>
+      <span>Glisser les personnages sur la fenêtre pour les ajouter au combat</span>
       {{#unless combat}}
+        {{> battleHelpButton}}
         <button type="button" data-action="createBattle"
                 data-tooltip-html="<strong>Créer une rencontre</strong><br>Ouvrir une nouvelle rencontre de combat vide.">
           Créer une rencontre
@@ -178,6 +192,8 @@
       {{/unless}}
     </div>
   {{else}}
-    {{#unless hasRows}}<p>Aucun combattant à afficher.</p>{{/unless}}
+    {{#if combat}}
+      {{#unless hasRows}}<p>Aucun combattant à afficher.</p>{{/unless}}
+    {{/if}}
   {{/if}}
 </div>

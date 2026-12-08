@@ -1,11 +1,11 @@
 {
   "id": "evil-twd-compendium",
   "title": "Evilbram - Ressources The Walking Dead",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "type": "module",
   "url": "https://github.com/ctotone/evil-twd-compendium",
   "manifest": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json",
-  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.3.0.zip",
+  "download": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/evil-twd-compendium-1.3.1.zip",
   "description": "Compendiums en français pour The Walking Dead Universe.",
   "compatibility": {
     "minimum": "14",

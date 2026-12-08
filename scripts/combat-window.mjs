@@ -140,6 +140,15 @@ function getBattleActionId(combatant, resolution) {
   return resolution ? resolution.actions[combatant.id] : combatant.getFlag(MODULE_ID, ACTION_FLAG);
 }
 
+function getRoundBlockReason(combat) {
+  const active = combat.combatants.filter(combatant => !combatant.isDefeated);
+  if (!active.length) return "Ajoutez au moins un combattant en jeu pour lancer le round.";
+  if (active.some(combatant => !ACTIONS.some(action => action.id === getBattleActionId(combatant, null)))) {
+    return "Tous les combattants en jeu doivent choisir une action avant de lancer le round.";
+  }
+  return "";
+}
+
 function canChooseBattleAction(combatant, resolution, phaseIndex, shared = hasSharedAction(combatant)) {
   return !combatant.isDefeated && (combatant.isOwner || (shared && !combatant.hidden))
     && (!resolution || (phaseIndex < ACTIONS.length && getPhaseIndex(combatant, resolution) >= phaseIndex));
@@ -186,13 +195,13 @@ function renderBattleTracker(tracker, html) {
   const run = button => getCombatWindow().runTrackerAction(button, combat);
   const left = html.querySelector(".encounter-controls .control-buttons.left");
   if (left && game.user.isGM && !resolution) {
+    const roundBlockReason = managed ? getRoundBlockReason(combat) : "";
     const start = managed
-      ? makeTrackerButton(document, "Lancer le round", "fa-play", "Regrouper les combattants par action.", run)
+      ? makeTrackerButton(document, "Lancer le round", "fa-play", roundBlockReason || "Regrouper les combattants par action.", run)
       : makeTrackerButton(document, "Activer le mode Bataille", "fa-flag", "Afficher les choix d’action dans cette rencontre.", run);
     start.dataset.evilTwdAction = managed ? "resolve" : "activateBattle";
     start.classList.add("evil-twd-tracker-extra");
-    start.disabled = managed && !combat.combatants.some(entry => !entry.isDefeated
-      && ACTIONS.some(action => action.id === getBattleActionId(entry, null)));
+    if (roundBlockReason) start.setAttribute("aria-disabled", "true");
     left.append(start);
   }
 
@@ -380,6 +389,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: "TWD — Fenêtre de combat", icon: "fa-solid fa-people-group", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {
+      showHelp: CombatWindow.#showHelp,
       createBattle: CombatWindow.#dispatch,
       showPlayers: CombatWindow.#dispatch,
       resolve: CombatWindow.#dispatch,
@@ -498,8 +508,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     ].map(({ side, singular, plural, rows }) => ({ side, label: rows.length === 1 ? singular : plural, rows })))
       .filter(group => group.rows.length);
 
-    const missing = rows.filter(row => !row.defeated && !row.chosen).length;
-    const hasAction = rows.some(row => !row.defeated && row.chosen);
+    const roundBlockReason = combat && !resolution ? getRoundBlockReason(combat) : "";
     const showOrder = Boolean(combat && !resolution);
     const orderPreview = showOrder ? ACTIONS.map(action => ({
       label: action.label,
@@ -507,7 +516,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       rows: rows.filter(row => !row.defeated && row.chosen?.id === action.id)
     })).filter(group => group.rows.length) : [];
     return {
-      ...context, combat, isGM, resolution, groups, missing, hasAction, showOrder, orderPreview,
+      ...context, combat, isGM, resolution, groups, roundBlockReason, showOrder, orderPreview,
       canPreviousPhase: navigation.previous !== undefined,
       canNextPhase: navigation.next !== undefined,
       hasRows: rows.length > 0,
@@ -547,6 +556,26 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#scrollbarWidth += Math.max(0, (position?.width ?? width) - width);
   }
 
+  static #showHelp() {
+    return DialogV2.prompt({
+      classes: ["evil-twd-combat"],
+      window: { title: game.user.isGM ? "TWD — Aide au combat" : "TWD — Aide au combat (joueur)", icon: "fa-solid fa-circle-question" },
+      position: { width: 440 },
+      modal: true,
+      content: game.user.isGM ? `<p>L’assistant de bataille rassemble les actions envisagées par les PJ et les PNJ, puis vous guide dans leur ordre de résolution. Les actions et les jets se résolvent sur les fiches de personnage.</p>
+        <ol>
+          <li><strong>Préparation.</strong> Glissez les participants au combat (PJ et PNJ) dans la fenêtre et ouvrez-la chez les joueurs avec le bouton Joueurs. Chacun indique l’action envisagée pour son personnage ou pour un allié qui lui est confié. Le MJ choisit pour les autres PNJ. Pendant le round, un combattant dont la phase est en cours ou à venir peut encore choisir une action de la phase en cours ou d’une phase suivante.</li>
+          <li><strong>Résolution.</strong> Cliquez sur <strong>Lancer le round</strong>, puis utilisez les flèches pour faire défiler les types d’action dans l’ordre du livre de règles. À leur tour, le MJ et les joueurs résolvent les actions tentées directement depuis la fiche du personnage concerné.</li>
+          <li><strong>Fin du round.</strong> Quand toutes les actions ont été résolues, cliquez sur <strong>Round suivant</strong> pour revenir à la préparation. Les actions du round précédent restent présélectionnées. Utilisez le drapeau pour terminer le combat.</li>
+        </ol>` : `<ol>
+          <li><strong>Choisir votre action.</strong> Sur la ligne de votre personnage, cliquez sur l’icône de l’action envisagée. Survolez une icône pour lire sa description. L’icône sélectionnée se colore. Pendant la préparation, recliquez dessus pour retirer votre choix. Procédez de même pour un allié qui vous est confié.</li>
+          <li><strong>Suivre le round.</strong> Repérez votre personnage dans le groupe de son action. À votre tour, résolvez l’action et faites vos jets depuis sa fiche. Tant que sa phase est en cours ou à venir, vous pouvez encore choisir une action de la phase en cours ou d’une phase suivante.</li>
+          <li><strong>Préparer le round suivant.</strong> Votre dernière action reste présélectionnée. Gardez-la ou cliquez sur une autre icône.</li>
+        </ol>`,
+      ok: { label: "Fermer" }
+    });
+  }
+
   static #dispatch(event, target) {
     return this.#run(() => this.#handleAction(target));
   }
@@ -570,6 +599,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #handleAction(target, combat = this.combat) {
+    if (target.getAttribute("aria-disabled") === "true") return;
     const command = target.dataset.evilTwdAction ?? target.dataset.action;
     const combatantId = target.closest("[data-battle-combatant]")?.dataset.battleCombatant
       ?? target.closest("li.combatant")?.dataset.combatantId;
@@ -645,7 +675,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async #resolve(combat) {
-    if (getResolution(combat)) return;
+    if (getResolution(combat) || getRoundBlockReason(combat)) return;
     const actions = {};
     const updates = combat.combatants.map(combatant => {
       const index = ACTIONS.findIndex(action => action.id === combatant.getFlag(MODULE_ID, ACTION_FLAG));
@@ -653,8 +683,6 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const initiative = combatant.isDefeated ? 0 : index < 0 ? 1 : ACTIONS.length + 1 - index;
       return { _id: combatant.id, initiative };
     });
-    if (!updates.some(update => update.initiative > 1)) return;
-
     const round = combat.round;
     await combat.updateEmbeddedDocuments("Combatant", updates);
     if (!game.combats.has(combat.id) || combat.round !== round || getResolution(combat)) return;

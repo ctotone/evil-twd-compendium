@@ -203,14 +203,17 @@
   background-color: hsla(36, 11%, 63%, 0.2);
 }
 
-.evil-twd-combat .twd-battle-name,
-.evil-twd-combat .twd-battle-missing {
+.evil-twd-combat .twd-battle-name {
   font-size: .82rem;
   color: #655b4e;
 }
 
-.evil-twd-combat .twd-battle-missing {
-  margin-left: .4rem;
+.evil-twd-combat .window-content [data-action="resolve"][aria-disabled="true"],
+.evil-twd-battle-tracker [data-evil-twd-action="resolve"][aria-disabled="true"] {
+  color: #777;
+  background: #e2ded6;
+  border-color: #9c9587;
+  cursor: not-allowed;
 }
 
 .evil-twd-combat .twd-battle-row {
@@ -277,6 +280,7 @@
 }
 
 .evil-twd-combat .twd-battle-order {
+  justify-content: safe center;
   min-width: 0;
   overflow: auto hidden;
   gap: .5rem;
