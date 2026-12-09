@@ -4,7 +4,7 @@
 
 Le module rassemble les outils nécessaires pour préparer une partie, improviser une rencontre et gérer les situations de jeu sans multiplier les recherches dans les règles ou les compendiums. Il complète le système TWDU sans remplacer les fiches de personnage ni les mécaniques natives de jets.
 
-**Documentation de référence : version 1.7.1** · Foundry VTT v14 · Système TWDU 5.0.0.
+**Documentation de référence : version 1.7.2** · Foundry VTT v14 · Système TWDU 5.0.0.
 
 ## Sommaire
 
