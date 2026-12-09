@@ -33,12 +33,12 @@
   border-color: var(--battle-red);
 }
 
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="cover"] { --battle-action-color: #2980b9; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="ranged"] { --battle-action-color: #c0392b; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="close"] { --battle-action-color: #27ae60; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="move"] { --battle-action-color: #d35400; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="aid"] { --battle-action-color: #8e44ad; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="other"] { --battle-action-color: #ffe601; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="cover"] { --battle-action-color: #2980b9; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="ranged"] { --battle-action-color: #c0392b; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="close"] { --battle-action-color: #27ae60; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="move"] { --battle-action-color: #d35400; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="aid"] { --battle-action-color: #8e44ad; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .evil-twd-combat-carousel) [data-battle-action="other"] { --battle-action-color: #ffe601; }
 
 .evil-twd-combat .window-content button[data-battle-action] {
   color: #000;
@@ -292,57 +292,148 @@
   color: var(--battle-side-color);
 }
 
-/* Optional integration with Carousel Combat Tracker. Keep its native active-turn animation. */
-.combat-dock .combatant-portrait[data-evil-twd-side="player"] { --evil-twd-carousel-color: #246a9b; }
-.combat-dock .combatant-portrait[data-evil-twd-side="ally"] { --evil-twd-carousel-color: #26734a; }
-.combat-dock .combatant-portrait[data-evil-twd-side="adversary"] { --evil-twd-carousel-color: #79252c; }
-.combat-dock .combatant-portrait[data-evil-twd-side] > .combatant-wrapper::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid var(--evil-twd-carousel-color);
-  border-radius: inherit;
-  z-index: 2;
-  pointer-events: none;
+/* Carrousel de lecture du combat actif */
+.evil-twd-combat-carousel {
+  --carousel-card-width: clamp(4.45rem, 7.5vw, 5.2rem);
+  --carousel-card-gap: clamp(.45rem, 1vw, .85rem);
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  gap: var(--carousel-card-gap);
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: .2rem 0 0;
+  padding: .8rem .7rem .75rem;
+  overflow: auto hidden;
+  pointer-events: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  color: #f7f2e7;
 }
 
-.combat-dock .combatant-portrait > .evil-twd-carousel-action {
+.evil-twd-combat-carousel.is-compact {
+  --carousel-card-width: clamp(3.2rem, 5.4vw, 3.85rem);
+  --carousel-card-gap: .35rem;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-group {
+  flex: 0 0 auto;
+  margin: 0;
+  list-style: none;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-group + .evil-twd-carousel-group {
+  padding-left: var(--carousel-card-gap);
+  border-left: 1px solid #e6dbbf4d;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-group-icon {
+  --carousel-icon-color: var(--battle-action-color, #a49b88);
   position: absolute;
-  right: 5px;
-  bottom: 5px;
-  z-index: 100;
+  inset: -.35rem auto auto -.35rem;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: clamp(18px, calc(var(--combatant-portrait-size) * .28), 32px);
-  aspect-ratio: 1;
-  font-size: clamp(12px, calc(var(--combatant-portrait-size) * .17), 20px);
-  color: var(--battle-action-color);
-  background: #171717e8;
-  border: 1px solid var(--battle-action-color);
-  border-radius: 4px;
-  pointer-events: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid var(--carousel-icon-color);
+  border-radius: .25rem;
+  color: color-mix(in srgb, var(--carousel-icon-color) 45%, white);
+  background: #191714f2;
+  font-size: .73rem;
+  line-height: 1;
 }
 
-.combat-dock .combatant-portrait[data-evil-twd-next-round="true"] {
-  display: none !important;
+.evil-twd-combat-carousel .evil-twd-carousel-members {
+  display: flex;
+  gap: .2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.combat-dock #combatants[data-evil-twd-preparing] > .separator {
-  display: none !important;
+.evil-twd-combat-carousel .evil-twd-carousel-card {
+  --battle-side-color: #d2757799;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  flex: 0 0 var(--carousel-card-width);
+  width: var(--carousel-card-width);
+  margin: 0;
+  background: linear-gradient(155deg, #393830, #1d1b19 72%);
+  border: 1px solid color-mix(in srgb, var(--battle-side-color) 45%, #171511);
+  border-bottom: 3px solid var(--battle-side-color);
+  border-radius: .44rem;
+  box-shadow: 0 .23rem .55rem #000b;
 }
 
-.combat-dock #combatants[data-evil-twd-preparing] > .combatant-portrait.active {
-  width: var(--combatant-portrait-size);
-  height: calc(var(--combatant-portrait-size) * var(--combatant-portrait-aspect));
+.evil-twd-combat-carousel [data-battle-side="player"] { --battle-side-color: #71addb85; }
+.evil-twd-combat-carousel [data-battle-side="ally"] { --battle-side-color: #83b992a8; }
+
+.evil-twd-combat-carousel > [aria-current="step"] {
+  transform: translateY(-.25rem);
+  outline: 2px solid #f4cd82;
+  box-shadow: 0 0 .7rem #ecc47750, 0 .25rem .55rem #000c;
 }
 
-.combat-dock #combatants[data-evil-twd-preparing] > .combatant-portrait.active::after {
-  content: none;
-  animation: none;
+.evil-twd-combat-carousel .evil-twd-carousel-members.is-current {
+  border-radius: .44rem;
+  outline: 2px solid #f4cd82f2;
+  outline-offset: 2px;
+  box-shadow: 0 0 .7rem #ecc47750;
 }
 
-.combat-dock #combatants[data-evil-twd-battle-managed] :is(.portrait-initiative, .roll-initiative) {
-  display: none !important;
+.evil-twd-combat-carousel .is-defeated :is(img, video) { filter: grayscale(1); }
+.evil-twd-combat-carousel :is(.is-defeated, .is-hidden) :is(img, video) { opacity: .3; }
+
+.evil-twd-combat-carousel .evil-twd-carousel-artwork {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: .36rem .36rem 0 0;
+  background: #22211f;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-artwork > :is(img, video) {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-name {
+  display: grid;
+  place-items: center;
+  box-sizing: content-box;
+  height: 1lh;
+  padding: .2rem .3rem;
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.12;
+  text-align: center;
+  background: #191714;
+  border-radius: 0 0 .25rem .25rem;
+}
+
+.evil-twd-combat-carousel .evil-twd-carousel-name > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.evil-twd-combat-carousel.is-compact .evil-twd-carousel-name {
+  font-size: .66rem;
+}
+
+.evil-twd-combat-carousel.is-compact .evil-twd-carousel-group-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  font-size: .62rem;
 }
 
 .evil-twd-combat .twd-battle-order,

@@ -12,7 +12,7 @@ Le module rassemble les outils nécessaires pour préparer une partie, improvise
 - [Console MJ](#console-mj)
 - [Console joueur](#console-joueur)
 - [Fenêtre de combat](#fenêtre-de-combat)
-- [Intégration de Carousel Combat Tracker](#intégration-de-carousel-combat-tracker)
+- [Carrousel de combat TWDU](#carrousel-de-combat-twdu)
 - [Combat de horde](#combat-de-horde)
 - [Déploiement des rôdeurs](#déploiement-des-rôdeurs)
 - [Rappels de règles et animations](#rappels-de-règles-et-animations)
@@ -209,22 +209,15 @@ Après résolution des actions, cliquer sur **Round suivant** pour revenir en pr
 
 Le drapeau permet de terminer la rencontre après confirmation. Les fenêtres associées sont fermées et les participants retirés du suivi de combat.
 
-## Intégration de Carousel Combat Tracker
+## Carrousel de combat TWDU
 
-L'intégration avec **Carousel Combat Tracker** est facultative et ne nécessite aucune modification de ce module tiers. Elle est active lorsque celui-ci est installé et activé ; le fonctionnement décrit a été développé avec Carousel Combat Tracker 5.1.0.
+Le carrousel apparaît en haut de l’écran dès que le combat actif comporte des participants visibles. Il est activé par défaut pour le monde. Le MJ peut le désactiver dans **Paramètres → Configurer les paramètres → Paramètres du module → Carrousel de combat TWDU**.
 
-Les portraits portent une bordure de deux pixels : bleue pour les PJ, verte pour les PNJ amicaux et rouge pour les autres PNJ.
+Les portraits sont bordés de bleu pour les PJ, de vert pour les PNJ amicaux et de rouge pour les autres PNJ. Le premier mot du nom apparaît sous le portrait. Le nom complet s’affiche au survol. En préparation d’une bataille, les PJ apparaissent en premier, suivis des PNJ amicaux puis des autres PNJ. Pendant la résolution, les portraits sont regroupés par type d’action dans l’ordre des phases, en suivant l’ordre des tours au sein de chaque groupe. Une icône en haut à gauche du premier portrait indique l’action du groupe. Le contour doré entoure le groupe en cours de résolution, ou le portrait actif dans un combat ordinaire. Le carrousel défile pour garder visible le groupe actif si sa largeur le permet.
 
-| Préparation | Résolution |
-| --- | --- |
-| Classement visuel : PJ, PNJ amicaux, autres PNJ. | Ordre des actions, puis PJ, PNJ hostiles/neutres et PNJ amicaux au sein de chaque phase. |
-| Portraits de même taille, sans clignotement du combattant actif. | Animation native du combattant actif rétablie. |
-| Icônes des actions déjà choisies en bas à droite. | Icônes des actions en bas à droite, mises à jour lors d'un changement. |
-| Séparateur de round masqué. | Portraits appartenant au round suivant masqués dans le défilement circulaire. |
+Le carrousel est intégré à TWDU Assistant. Les commandes de combat restent accessibles dans la Fenêtre de combat et dans le suivi Foundry. Si Carousel Combat Tracker est également activé, chaque module affiche son propre carrousel.
 
-L'affichage numérique de l'initiative et son icône de dé sont masqués dans les deux phases du mode Bataille : les valeurs restent utilisées techniquement en arrière-plan.
-
-Le carrousel est reclassé lorsqu'un personnage change d'action pendant la résolution. Les fonctionnalités natives du module tiers, dont les interactions avec les portraits, sont conservées.
+Les portraits passent en taille compacte lorsque l’espace manque. Le défilement horizontal reste disponible si la rencontre dépasse encore la largeur du carrousel.
 
 ## Combat de horde
 
@@ -437,8 +430,6 @@ Les évolutions de la logique interne ne nécessitent plus de reconstruire les c
 ### Compatibilité
 
 Le module est conçu pour **Foundry VTT v14** avec **The Walking Dead Universe 5.0.0**. Il n'est pas un système de jeu autonome.
-
-Carousel Combat Tracker est une intégration optionnelle. Le module conserve son propre assistant de combat même si Carousel n'est pas actif. Les personnalisations de Carousel reposent sur la version testée et peuvent nécessiter une adaptation à une future évolution du module tiers.
 
 Les ressources importées peuvent conserver des liens ou des visuels hébergés dans le module : il est recommandé de le garder installé et actif pour les utiliser.
 

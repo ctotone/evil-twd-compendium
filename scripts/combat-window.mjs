@@ -3,6 +3,7 @@ const OPEN_COMBAT_QUERY = `${MODULE_ID}.openCombatWindow`;
 const CHOOSE_ACTION_QUERY = `${MODULE_ID}.chooseBattleAction`;
 const JOIN_COMBAT_QUERY = `${MODULE_ID}.joinCombat`;
 const POSITION_SETTING = "combatWindowPosition";
+const CAROUSEL_SETTING = "combatCarousel";
 const BATTLE_FLAG = "battleEnabled";
 const LOCK_FLAG = "battleResolution";
 const ACTION_FLAG = "battleAction";
@@ -23,9 +24,22 @@ const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applicat
 
 let combatWindow;
 let battleUpdates = Promise.resolve();
+let combatCarousel;
+let carouselSnapshot;
+let carouselResizeObserver;
+let carouselRefreshScheduled = false;
 
 Hooks.once("init", () => {
   if (game.system.id !== "twdu") return;
+  game.settings.register(MODULE_ID, CAROUSEL_SETTING, {
+    name: "Carrousel de combat TWDU",
+    hint: "Affiche les portraits du combat actif en haut de l’écran.",
+    scope: "world",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: scheduleCombatCarousel
+  });
   Hooks.on("getSceneControlButtons", controls => {
     const tools = controls.tokens?.tools;
     if (!tools) return;
@@ -70,7 +84,12 @@ Hooks.once("ready", () => {
   };
 
   Hooks.on("renderCombatTracker", renderBattleTracker);
-  if (game.modules.get("combat-tracker-dock")?.active) installCarouselColors();
+  for (const hook of [
+    "canvasReady", "canvasTearDown", "createCombat", "updateCombat", "deleteCombat",
+    "createCombatant", "updateCombatant", "deleteCombatant", "updateActor", "updateToken",
+    "createActiveEffect", "updateActiveEffect", "deleteActiveEffect"
+  ]) Hooks.on(hook, scheduleCombatCarousel);
+  scheduleCombatCarousel();
   if (ui.combat.rendered) ui.combat.render();
 
   Hooks.on("updateCombat", (combat, changes) => {
@@ -380,103 +399,180 @@ function isFriendlyNpc(combatant) {
   return isGmCombatant(combatant) && disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY;
 }
 
-function installCarouselColors() {
-  let observer;
-  let observedContainer;
-  let scheduled = false;
-  let previousOrderKey;
-  let wasPreparing = false;
-  const refresh = () => {
-    scheduled = false;
-    const dock = ui.combatDock;
-    const container = dock?.element?.querySelector(".combat-dock #combatants");
-    if (container !== observedContainer) {
-      observer?.disconnect();
-      observedContainer = container;
-      previousOrderKey = undefined;
-      wasPreparing = false;
-      if (container) {
-        observer ??= new MutationObserver(schedule);
-        observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-      }
-    }
-    if (!container) return;
-    const resolution = getResolution(dock.combat);
-    const preparing = isBattleManaged(dock.combat) && !resolution;
-    container.toggleAttribute("data-evil-twd-battle-managed", isBattleManaged(dock.combat));
-    if (wasPreparing && !preparing) dock.updateOrder?.();
-    wasPreparing = preparing;
-    container.toggleAttribute("data-evil-twd-preparing", preparing);
-    // Nested Combat updates do not necessarily emit individual updateCombatant hooks.
-    // Reconcile the dock's cached portrait order when the committed action map changes.
-    const orderKey = resolution ? JSON.stringify([dock.combat.id, resolution.round, resolution.actions]) : null;
-    if (orderKey !== previousOrderKey) {
-      previousOrderKey = orderKey;
-      if (resolution && dock.portraits?.length && typeof dock.reconcileCombatants === "function") {
-        dock.reconcileCombatants();
-      }
-    }
-    const separator = container.querySelector(":scope > .separator");
-    if (preparing) {
-      const portraits = Array.from(container.querySelectorAll(".combatant-portrait[data-combatant-id]"));
-      const priority = portrait => {
-        const entry = dock.combat?.combatants.get(portrait.dataset.combatantId);
-        if (!entry || entry.getFlag("combat-tracker-dock", "event")) return 3;
-        return !isGmCombatant(entry) ? 0 : isFriendlyNpc(entry) ? 1 : 2;
-      };
-      portraits.sort((a, b) => priority(a) - priority(b));
-      portraits.forEach((portrait, index) => {
-        const order = String(index * 100);
-        if (portrait.style.order !== order) portrait.style.order = order;
-      });
-    }
-    const cutoff = resolution && dock.trueCarousel && separator && separator.style.display !== "none"
-      ? Number.parseInt(separator.style.order, 10) : NaN;
-    for (const portrait of container.querySelectorAll(".combatant-portrait[data-combatant-id]")) {
-      const order = Number.parseInt(portrait.style.order, 10);
-      if (Number.isFinite(cutoff) && Number.isFinite(order) && order > cutoff) {
-        portrait.dataset.evilTwdNextRound = "true";
-      } else {
-        delete portrait.dataset.evilTwdNextRound;
-      }
-      const combatant = dock.combat?.combatants.get(portrait.dataset.combatantId);
-      const visible = combatant && !portrait.classList.contains("hidden")
-        && (game.user.isGM || (!combatant.hidden && combatant.visible));
-      if (!visible || combatant.getFlag("combat-tracker-dock", "event")) {
-        delete portrait.dataset.evilTwdSide;
-        portrait.querySelector(".evil-twd-carousel-action")?.remove();
-        continue;
-      }
-      portrait.dataset.evilTwdSide = !isGmCombatant(combatant) ? "player"
-        : isFriendlyNpc(combatant) ? "ally" : "adversary";
-      const action = isBattleManaged(dock.combat) && !combatant.isDefeated
-        ? ACTIONS.find(entry => entry.id === getBattleActionId(combatant, resolution)) : null;
-      let badge = portrait.querySelector(".evil-twd-carousel-action");
-      if (!action) {
-        badge?.remove();
-        continue;
-      }
-      if (!badge) {
-        badge = document.createElement("i");
-        badge.className = "evil-twd-carousel-action";
-        portrait.append(badge);
-      }
-      const classes = `evil-twd-carousel-action fa-solid ${action.icon}`;
-      if (badge.className !== classes) badge.className = classes;
-      badge.dataset.battleAction = action.id;
-      badge.setAttribute("aria-label", action.label);
-      badge.setAttribute("role", "img");
-    }
+function getCombatPortrait(combatant, { preferActor = false } = {}) {
+  const fallback = "icons/svg/mystery-man.svg";
+  const actorImage = combatant.actor?.img;
+  const portrait = preferActor && actorImage !== fallback ? actorImage : undefined;
+  const image = portrait || combatant.token?.texture?.src || combatant.img || actorImage || fallback;
+  return {
+    image,
+    animated: foundry.helpers.media.VideoHelper.hasVideoExtension(image),
+    portraitSide: !isGmCombatant(combatant) ? "player" : isFriendlyNpc(combatant) ? "ally" : "adversary"
   };
-  function schedule() {
-    if (scheduled) return;
-    scheduled = true;
-    queueMicrotask(refresh);
+}
+
+function scheduleCombatCarousel() {
+  if (!game.ready || carouselRefreshScheduled) return;
+  carouselRefreshScheduled = true;
+  queueMicrotask(() => {
+    carouselRefreshScheduled = false;
+    renderCombatCarousel();
+  });
+}
+
+function getShortCombatantName(name) {
+  return name.trim().split(/\s+/)[0];
+}
+
+function getBattleActionGroups(rows) {
+  return [
+    ...ACTIONS.map(action => ({
+      ...action,
+      rows: rows.filter(row => !row.defeated && row.chosen?.id === action.id)
+    })),
+    { label: "Sans action", icon: "fa-minus", rows: rows.filter(row => !row.defeated && !row.chosen) },
+    { label: "Hors combat", icon: "fa-skull", rows: rows.filter(row => row.defeated) }
+  ];
+}
+
+function fitCombatCarousel() {
+  const scrollLeft = combatCarousel.scrollLeft;
+  combatCarousel.classList.remove("is-compact");
+  if (combatCarousel.scrollWidth > combatCarousel.clientWidth + 1) {
+    combatCarousel.classList.add("is-compact");
   }
-  for (const hook of ["renderCombatDock", "closeCombatDock", "combatDock:playIntroAnimation",
-    "renderCombatTracker", "createCombatant", "updateCombatant", "deleteCombatant",
-    "updateCombat", "updateActor", "updateToken"]) Hooks.on(hook, schedule);
-  schedule();
+  combatCarousel.scrollLeft = scrollLeft;
+}
+
+function revealCarouselPortrait(portrait) {
+  if (!portrait) return;
+  const { clientWidth, scrollLeft } = combatCarousel;
+  const group = portrait.closest(".evil-twd-carousel-members");
+  const target = group && group.offsetWidth <= clientWidth - 8 ? group : portrait;
+  const { offsetLeft, offsetWidth } = target;
+  if (offsetLeft < scrollLeft || offsetLeft + offsetWidth > scrollLeft + clientWidth) {
+    combatCarousel.scrollLeft = offsetLeft - (clientWidth - offsetWidth) / 2;
+  }
+}
+
+function renderCombatCarousel() {
+  const combat = game.combats.active;
+  const mount = document.querySelector("#ui-top");
+  const participants = combat?.turns.filter(entry => game.user.isGM || (!entry.hidden && entry.visible));
+  if (!game.settings.get(MODULE_ID, CAROUSEL_SETTING) || !mount || !participants?.length) {
+    combatCarousel?.remove();
+    combatCarousel = undefined;
+    carouselSnapshot = undefined;
+    carouselResizeObserver?.disconnect();
+    return;
+  }
+
+  const managed = !game.modules.get("twd-combat")?.active && isBattleManaged(combat);
+  const resolution = managed ? getResolution(combat) : null;
+  const preparing = managed && !resolution;
+  const current = !preparing && combat.started ? combat.combatant : null;
+  const rows = participants.map(entry => ({
+    ...getCombatPortrait(entry, { preferActor: true }),
+    id: entry.id,
+    name: entry.name,
+    hidden: entry.hidden,
+    defeated: entry.isDefeated,
+    chosen: managed && !entry.isDefeated
+      ? ACTIONS.find(action => action.id === getBattleActionId(entry, resolution)) : null
+  }));
+  if (preparing) {
+    const priority = { player: 0, ally: 1, adversary: 2 };
+    rows.sort((a, b) => priority[a.portraitSide] - priority[b.portraitSide]);
+  }
+
+  if (!combatCarousel) {
+    combatCarousel = document.createElement("ol");
+    combatCarousel.className = "evil-twd-combat-carousel";
+    combatCarousel.setAttribute("aria-label", "Carrousel de combat TWDU");
+    combatCarousel.tabIndex = 0;
+  }
+  if (combatCarousel.parentElement !== mount) {
+    mount.append(combatCarousel);
+    carouselResizeObserver ??= new ResizeObserver(() => {
+      if (!combatCarousel) return;
+      fitCombatCarousel();
+      revealCarouselPortrait(combatCarousel.querySelector('[aria-current="step"]'));
+    });
+    carouselResizeObserver.disconnect();
+    carouselResizeObserver.observe(mount);
+  }
+
+  const activeId = participants.includes(current) ? current.id : "";
+  const snapshot = JSON.stringify([combat.id, activeId, Boolean(resolution), rows]);
+  if (snapshot === carouselSnapshot) return;
+  carouselSnapshot = snapshot;
+
+  const sameCombat = combatCarousel.dataset.combatId === combat.id;
+  const previousCurrent = sameCombat ? combatCarousel.dataset.currentId : "";
+  const previousInset = combatCarousel.querySelector('[aria-current="step"]')?.offsetLeft;
+  const scrollLeft = sameCombat ? combatCarousel.scrollLeft : 0;
+  combatCarousel.dataset.combatId = combat.id;
+  combatCarousel.dataset.currentId = activeId;
+  let activePortrait;
+  const portraits = new Map(rows.map(row => {
+    const portrait = document.createElement("li");
+    portrait.className = "evil-twd-carousel-card";
+    portrait.dataset.battleSide = row.portraitSide;
+    portrait.classList.toggle("is-defeated", row.defeated);
+    portrait.classList.toggle("is-hidden", row.hidden);
+    if (row.id === activeId) {
+      portrait.setAttribute("aria-current", "step");
+      activePortrait = portrait;
+    }
+
+    const media = document.createElement(row.animated ? "video" : "img");
+    media.src = row.image;
+    if (row.animated) {
+      media.autoplay = media.loop = media.muted = media.playsInline = true;
+      media.setAttribute("aria-hidden", "true");
+    } else {
+      media.alt = "";
+      media.draggable = false;
+    }
+    const name = document.createElement("span");
+    name.className = "evil-twd-carousel-name";
+    const nameText = document.createElement("span");
+    nameText.textContent = getShortCombatantName(row.name);
+    name.append(nameText);
+    const artwork = document.createElement("div");
+    artwork.className = "evil-twd-carousel-artwork";
+    artwork.append(media);
+    portrait.append(artwork, name);
+
+    portrait.dataset.tooltipText = row.name;
+    return [row.id, portrait];
+  }));
+
+  const items = resolution
+    ? getBattleActionGroups(rows).filter(group => group.rows.length).map(group => {
+      const item = document.createElement("li");
+      item.className = "evil-twd-carousel-group";
+      if (group.id) item.dataset.battleAction = group.id;
+      const members = document.createElement("ol");
+      members.className = "evil-twd-carousel-members";
+      members.setAttribute("aria-label", group.label);
+      members.append(...group.rows.map(row => portraits.get(row.id)));
+      const icon = document.createElement("i");
+      icon.className = `evil-twd-carousel-group-icon fa-solid ${group.icon}`;
+      icon.dataset.tooltipText = group.label;
+      icon.setAttribute("aria-hidden", "true");
+      members.firstElementChild.append(icon);
+      members.classList.toggle("is-current", Boolean(activePortrait && members.contains(activePortrait)));
+      item.append(members);
+      return item;
+    })
+    : [...portraits.values()];
+  combatCarousel.replaceChildren(...items);
+  fitCombatCarousel();
+  combatCarousel.scrollLeft = scrollLeft;
+  if (activePortrait && (activeId !== previousCurrent || activePortrait.offsetLeft !== previousInset)) {
+    revealCarouselPortrait(activePortrait);
+  }
 }
 
 // Keep each action phase ahead of the next, with PJ > hostile/neutral NPC > friendly NPC.
@@ -645,19 +741,15 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const npc = isGmCombatant(combatant);
       const shared = hasSharedAction(combatant);
       const canChoose = canChooseBattleAction(combatant, resolution, phaseIndex, shared);
-      const texture = combatant.token?.texture?.src;
-      const image = texture || combatant.img || combatant.actor?.img || "icons/svg/mystery-man.svg";
       return {
+        ...getCombatPortrait(combatant),
         id: combatant.id,
         name: combatant.name,
-        shortName: combatant.name.trim().split(/\s+/)[0],
-        image,
-        animated: foundry.helpers.media.VideoHelper.hasVideoExtension(image),
+        shortName: getShortCombatantName(combatant.name),
         chosen,
         canChoose,
         showActions: !resolution || canChoose,
         npc,
-        portraitSide: !npc ? "player" : isFriendlyNpc(combatant) ? "ally" : "adversary",
         friendly: isGM && isFriendlyNpc(combatant),
         shared,
         hidden: combatant.hidden,
@@ -670,16 +762,10 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!resolution) rows.sort((a, b) => NAME_ORDER.compare(a.name, b.name));
     const canJoin = Boolean(combat && !isGM && !ownsParticipant(combat, game.user)
       && ownedCharacters(game.user).length);
-    const groups = (resolution ? [
-      ...ACTIONS.map((action, index) => ({
-        ...action,
-        current: index === currentPhase,
-        canJump: isGM,
-        rows: rows.filter(row => !row.defeated && row.chosen?.id === action.id)
-      })),
-      { label: "Sans action", icon: "fa-minus", rows: rows.filter(row => !row.defeated && !row.chosen) },
-      { label: "Hors combat", icon: "fa-skull", rows: rows.filter(row => row.defeated) }
-    ] : [
+    const groups = (resolution ? getBattleActionGroups(rows).map((group, index) => ({
+      ...group,
+      ...(group.id ? { current: index === currentPhase, canJump: isGM } : {})
+    })) : [
       { side: "player", singular: "Personnage joueur", plural: "Personnages joueurs", rows: rows.filter(row => !row.npc), canJoin },
       { side: "ally", singular: "Allié", plural: "Alliés", rows: rows.filter(row => row.shared && !row.hidden) },
       { side: "adversary", singular: "Adversaire", plural: "Adversaires", rows: rows.filter(row => row.npc && (!row.shared || row.hidden)) }
