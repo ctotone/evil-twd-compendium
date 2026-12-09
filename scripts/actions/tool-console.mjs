@@ -88,6 +88,11 @@ export async function openToolConsole({ id, title, alreadyOpen, groups, closeOnA
     const icon = `modules/${moduleId}/assets/icons/${entry.icon}`;
     button.style.setProperty("--twd-shortcut-image", `url("${icon}")`);
     button.dataset.tooltip = entry.tooltip;
+    if (entry.drag) {
+      button.draggable = true;
+      button.style.cursor = "grab";
+      button.addEventListener("dragstart", entry.drag);
+    }
   }
 
   content.addEventListener("click", async event => {
@@ -95,7 +100,7 @@ export async function openToolConsole({ id, title, alreadyOpen, groups, closeOnA
     if (!button || button.disabled) return;
 
     const entry = entriesByKey.get(button.dataset.consoleShortcut);
-    if (!entry) return;
+    if (!entry || !entry.run) return;
     button.disabled = true;
     try {
       await entry.run();

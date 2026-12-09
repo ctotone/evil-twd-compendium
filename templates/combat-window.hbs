@@ -71,7 +71,7 @@
 
   <div class="twd-battle-list">
     {{#each groups as |group|}}
-      {{#if group.rows}}
+      {{#if group}}
         <section class="group" aria-labelledby="twd-battle-group-{{@index}}"
                  {{#if group.side}}data-battle-side="{{group.side}}"{{/if}}
                  {{#if group.id}}data-battle-action="{{group.id}}"{{/if}} {{#if group.current}}aria-current="step"{{/if}}>
@@ -85,13 +85,22 @@
             {{#if group.canJump}}</button>{{/if}}
           </h2>
           <div class="p-2">
+            {{#if group.canJoin}}
+              <div class="twd-battle-row twd-battle-join-row">
+                <button type="button" class="twd-battle-join" data-action="joinCombat"
+                        data-tooltip-text="Ajouter votre personnage à la rencontre">
+                  <i class="fa-solid fa-user-plus" aria-hidden="true"></i> Rejoindre
+                </button>
+                <div class="twd-battle-actions" aria-hidden="true"></div>
+              </div>
+            {{/if}}
             {{#each group.rows as |row|}}
             <div class="twd-battle-row{{#if row.hidden}} is-hidden{{/if}}{{#if row.defeated}} is-defeated{{/if}}{{#if row.chosen}} has-action{{/if}}"
                  data-battle-combatant="{{row.id}}">
               <span class="twd-battle-portrait" data-tooltip-text="{{row.name}}">
                 {{> battlePortraitMedia row}}
               </span>
-              <strong class="twd-battle-character" title="{{row.name}}">{{row.name}}</strong>
+              <strong class="twd-battle-character" data-battle-side="{{row.portraitSide}}" title="{{row.name}}">{{row.shortName}}</strong>
               {{#if row.showActions}}
                 <div class="twd-battle-actions" role="group" aria-label="Action de {{row.name}}">
                   {{#if row.canChoose}}

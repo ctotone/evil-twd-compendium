@@ -51,11 +51,11 @@ export async function openHorde() {
         <fieldset>
           <legend>Menace et Horde</legend>
           <div data-setup>
-            <div data-current-threshold>
+            <button type="button" data-current-threshold data-tooltip-text="Partager le seuil et les actions possibles dans le chat" disabled>
               <img data-threshold-image alt="" hidden>
-              <strong>Seuil actuel</strong>
-              <output data-threshold-value aria-label="Seuil actuel">—</output>
-            </div>
+              <strong>Seuil à atteindre</strong>
+              <span data-threshold-value aria-label="Seuil à atteindre">-</span>
+            </button>
             <div>
               <strong id="${id}-attacks-label">Attaques de la horde résolues</strong>
               <div data-stepper role="group" aria-labelledby="${id}-attacks-label">
@@ -93,7 +93,7 @@ export async function openHorde() {
               <p data-attack-note hidden><strong></strong><span></span></p>
             </div>
           </div>
-          <section data-actions aria-labelledby="${id}-actions">
+          <section data-actions role="button" tabindex="0" aria-disabled="true" aria-labelledby="${id}-actions" data-tooltip-text="Partager le seuil et les actions possibles dans le chat">
             <strong id="${id}-actions">Actions possibles</strong>
             <p data-action-context></p>
             <dl>
@@ -101,7 +101,6 @@ export async function openHorde() {
                 <div data-action="${action}" hidden><dt>${label}</dt><dd></dd></div>
               `).join("")}
             </dl>
-            <button type="button" data-share-actions>Partager les actions dans le chat</button>
           </section>
         </fieldset>
         <div data-horde-sidebar>
@@ -166,12 +165,12 @@ export async function openHorde() {
             <button type="button" data-reset>Réinitialiser les jets et passer au round suivant</button>
           </fieldset>
           <fieldset>
-            <legend>Repères MJ</legend>
+            <legend>Rappel de règles</legend>
             <details>
               <summary><strong>Petits groupes, aide et Commandement</strong></summary>
-              <p>Jusqu’à trois jets de compétence par round.</p>
-              <p><strong>À deux :</strong> L’un des personnages rejoue à −2.</p>
-              <p><strong>Seul :</strong> Le personnage fait les trois jets, avec −2 au deuxième et −4 au troisième.</p>
+              <p>Faire trois jets de compétence par round.</p>
+              <p><strong>À deux :</strong> L'un des personnages fait deux jets, avec -2 dés au deuxième.</p>
+              <p><strong>Seul :</strong> Le personnage fait les trois jets, avec -2 dés au deuxième et -4 dés au troisième.</p>
               <p><strong>Les autres personnages peuvent aider :</strong> Un PJ qui ne fait pas l’un des trois jets peut lancer Commandement et répartir les dés gagnés, avec au plus trois dés donnés au même personnage.</p>
             </details>
             <details>
@@ -254,7 +253,7 @@ export async function openHorde() {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5rem, (100% - .65rem) / 2)), 1fr));
     gap: .65rem;
   }
-  ${scope} [data-setup] > div {
+  ${scope} [data-setup] > :is(div, [data-current-threshold]) {
     display: grid;
     justify-items: center;
     text-align: center;
@@ -276,6 +275,18 @@ export async function openHorde() {
     align-content: center;
     gap: .15rem;
     overflow: hidden;
+    width: 100%;
+    height: auto;
+    cursor: pointer;
+  }
+  ${scope} [data-current-threshold]:hover:not(:disabled),
+  ${scope} [data-current-threshold]:focus-visible {
+    border-color: var(--horde-red);
+    box-shadow: inset 0 0 0 1px var(--horde-red);
+  }
+  ${scope} [data-current-threshold]:disabled {
+    cursor: default;
+    opacity: 1;
   }
   ${scope} [data-threshold-image] {
     position: absolute;
@@ -354,8 +365,12 @@ export async function openHorde() {
     border-color: var(--horde-red);
     font-weight: bold;
   }
-  ${scope} [data-share-actions] { margin-top: .35rem; }
-  ${scope} :is([data-reset], [data-share-actions], [data-round-controls] button, [data-attack-workflow] button) { height: auto; min-height: 2rem; white-space: normal; }
+  ${scope} [data-actions][aria-disabled="false"] { cursor: pointer; }
+  ${scope} [data-actions][aria-disabled="false"]:is(:hover, :focus-visible) {
+    border-left-color: var(--horde-red);
+    box-shadow: inset 0 0 0 1px var(--horde-red);
+  }
+  ${scope} :is([data-reset], [data-round-controls] button, [data-attack-workflow] button) { height: auto; min-height: 2rem; white-space: normal; }
 
   ${scope} input[type="number"] {
     background-color: var(--horde-field) !important;
@@ -406,6 +421,9 @@ export async function openHorde() {
   content.prepend(style);
 
   const thresholdImage = content.querySelector("[data-threshold-image]");
+  const thresholdButton = content.querySelector("[data-current-threshold]");
+  const actionsBlock = content.querySelector("[data-actions]");
+  let sharingThreshold = false;
   const thresholdImagePath = "modules/evil-twd-compendium/assets/icons/divers/horde_icone";
   const thresholdImageExtensions = ["webp", "png", "jpg", "jpeg", "svg"];
   function loadThresholdImage() {
@@ -633,6 +651,9 @@ export async function openHorde() {
     const threshold = Math.max(0, threat + size - attackCount);
     const showThreshold = canResolveRound && size > 0 && fields.attacks.validity.valid;
     display.currentThreshold.textContent = showThreshold ? threshold : "—";
+    thresholdButton.disabled = !showThreshold || threshold === 0 || sharingThreshold;
+    actionsBlock.setAttribute("aria-disabled", String(thresholdButton.disabled));
+    actionsBlock.tabIndex = thresholdButton.disabled ? -1 : 0;
 
     display.threat.textContent = threat;
     decreaseThreat.disabled = threat <= 0;
@@ -740,20 +761,32 @@ export async function openHorde() {
     }
   }
 
-  async function shareActions(button) {
-    button.disabled = true;
+  async function shareActions() {
+    if (!game.user.isGM || sharingThreshold) return;
+    sharingThreshold = true;
     try {
       refresh();
+      if (!/^\d+$/.test(display.currentThreshold.textContent)
+          || Number(display.currentThreshold.textContent) <= 0) return;
       const card = document.createElement("section");
+      card.className = "twdu chat-card";
       const title = document.createElement("h2");
       title.className = "center m-0 pi-1 header w-100 color-h0 text-center";
       title.style.fontSize = "20px";
-      title.append(`Niveau de menace ${display.threat.textContent}`, document.createElement("br"), "Actions possibles");
-      card.append(title);
-      if (display.actionContext.textContent) {
-        const note = document.createElement("p");
-        note.textContent = display.actionContext.textContent;
-        card.append(note);
+      {
+        title.textContent = "Combat de horde";
+        card.append(title);
+        const threshold = document.createElement("p");
+        threshold.textContent = `${display.currentThreshold.textContent} réussites seront nécessaires pour remporter le round.`;
+        card.append(threshold);
+        const threatTitle = title.cloneNode(false);
+        threatTitle.textContent = `Niveau de menace ${display.threat.textContent}`;
+        card.append(threatTitle);
+        const actions = document.createElement("p");
+        const label = document.createElement("strong");
+        label.textContent = "Actions possibles :";
+        actions.append(label);
+        card.append(actions);
       }
       const list = document.createElement("ul");
       for (const row of actionRows) {
@@ -774,16 +807,26 @@ export async function openHorde() {
       console.error("TWD — Partage des actions de horde", error);
       ui.notifications.warn("Impossible de partager les actions dans le chat.");
     } finally {
-      button.disabled = false;
+      sharingThreshold = false;
+      refresh();
     }
   }
 
   content.addEventListener("input", refresh);
+  actionsBlock.addEventListener("keydown", event => {
+    if (!["Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    if (!thresholdButton.disabled) void shareActions();
+  });
   content.addEventListener("click", event => {
+    if (event.target.closest("[data-actions]") === actionsBlock) {
+      if (!thresholdButton.disabled) void shareActions();
+      return;
+    }
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
-    if (button.matches("[data-share-actions]")) {
-      void shareActions(button);
+    if (button === thresholdButton) {
+      void shareActions();
     } else if (button.matches("[data-open-attack-table]") && !attackPanel.hidden && !button.hidden) {
       void shareAttackRoll();
     } else if (button.matches("[data-cancel-attack]")) {
@@ -841,6 +884,7 @@ export async function openHorde() {
       resolvedRound = null;
       attackInProgress = null;
       refresh();
+      if (!thresholdButton.disabled) void shareActions();
     }
   });
 

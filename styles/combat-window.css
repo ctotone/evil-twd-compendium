@@ -33,12 +33,12 @@
   border-color: var(--battle-red);
 }
 
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="cover"] { --battle-action-color: #2980b9; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="ranged"] { --battle-action-color: #c0392b; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="close"] { --battle-action-color: #27ae60; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="move"] { --battle-action-color: #d35400; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="aid"] { --battle-action-color: #8e44ad; }
-:is(.evil-twd-combat, .evil-twd-battle-tracker) [data-battle-action="other"] { --battle-action-color: #ffe601; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="cover"] { --battle-action-color: #2980b9; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="ranged"] { --battle-action-color: #c0392b; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="close"] { --battle-action-color: #27ae60; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="move"] { --battle-action-color: #d35400; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="aid"] { --battle-action-color: #8e44ad; }
+:is(.evil-twd-combat, .evil-twd-battle-tracker, .combat-dock) [data-battle-action="other"] { --battle-action-color: #ffe601; }
 
 .evil-twd-combat .window-content button[data-battle-action] {
   color: #000;
@@ -235,6 +235,15 @@
   grid-template-columns: var(--battle-portrait-size) minmax(0, 1fr) auto;
 }
 
+.evil-twd-combat .twd-battle-player .twd-battle-join {
+  grid-column: 1 / 3;
+  width: 100%;
+  height: var(--battle-portrait-size);
+  min-width: 0;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+
 .evil-twd-combat .twd-battle-row:not(:has(.twd-battle-actions)) .twd-battle-controls {
   grid-column: -2 / -1;
 }
@@ -277,6 +286,63 @@
   border: 0;
   border-radius: 0;
   pointer-events: none;
+}
+
+.evil-twd-combat .twd-battle-character[data-battle-side] {
+  color: var(--battle-side-color);
+}
+
+/* Optional integration with Carousel Combat Tracker. Keep its native active-turn animation. */
+.combat-dock .combatant-portrait[data-evil-twd-side="player"] { --evil-twd-carousel-color: #246a9b; }
+.combat-dock .combatant-portrait[data-evil-twd-side="ally"] { --evil-twd-carousel-color: #26734a; }
+.combat-dock .combatant-portrait[data-evil-twd-side="adversary"] { --evil-twd-carousel-color: #79252c; }
+.combat-dock .combatant-portrait[data-evil-twd-side] > .combatant-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--evil-twd-carousel-color);
+  border-radius: inherit;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.combat-dock .combatant-portrait > .evil-twd-carousel-action {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: clamp(18px, calc(var(--combatant-portrait-size) * .28), 32px);
+  aspect-ratio: 1;
+  font-size: clamp(12px, calc(var(--combatant-portrait-size) * .17), 20px);
+  color: var(--battle-action-color);
+  background: #171717e8;
+  border: 1px solid var(--battle-action-color);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.combat-dock .combatant-portrait[data-evil-twd-next-round="true"] {
+  display: none !important;
+}
+
+.combat-dock #combatants[data-evil-twd-preparing] > .separator {
+  display: none !important;
+}
+
+.combat-dock #combatants[data-evil-twd-preparing] > .combatant-portrait.active {
+  width: var(--combatant-portrait-size);
+  height: calc(var(--combatant-portrait-size) * var(--combatant-portrait-aspect));
+}
+
+.combat-dock #combatants[data-evil-twd-preparing] > .combatant-portrait.active::after {
+  content: none;
+  animation: none;
+}
+
+.combat-dock #combatants[data-evil-twd-battle-managed] :is(.portrait-initiative, .roll-initiative) {
+  display: none !important;
 }
 
 .evil-twd-combat .twd-battle-order,

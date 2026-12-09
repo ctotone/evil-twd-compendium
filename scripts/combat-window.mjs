@@ -1,6 +1,7 @@
 const MODULE_ID = "evil-twd-compendium";
 const OPEN_COMBAT_QUERY = `${MODULE_ID}.openCombatWindow`;
 const CHOOSE_ACTION_QUERY = `${MODULE_ID}.chooseBattleAction`;
+const JOIN_COMBAT_QUERY = `${MODULE_ID}.joinCombat`;
 const POSITION_SETTING = "combatWindowPosition";
 const BATTLE_FLAG = "battleEnabled";
 const LOCK_FLAG = "battleResolution";
@@ -63,8 +64,13 @@ Hooks.once("ready", () => {
     if (!game.user.isActiveGM) return false;
     return queueBattleUpdate(() => changeBattleAction(request, user));
   };
+  CONFIG.queries[JOIN_COMBAT_QUERY] = (request, { user }) => {
+    if (!game.user.isActiveGM || user.isGM) return false;
+    return queueBattleUpdate(() => joinCombat(request, user));
+  };
 
   Hooks.on("renderCombatTracker", renderBattleTracker);
+  if (game.modules.get("combat-tracker-dock")?.active) installCarouselColors();
   if (ui.combat.rendered) ui.combat.render();
 
   Hooks.on("updateCombat", (combat, changes) => {
@@ -103,9 +109,15 @@ Hooks.once("ready", () => {
   });
 
   Hooks.on("updateActor", (actor, changes) => {
-    if (!changes.prototypeToken && !changes.ownership) return;
+    if (changes.ownership && combatWindow?.rendered) combatWindow.render();
+    if (!changes.prototypeToken && !changes.ownership && changes.name === undefined) return;
     refreshParticipantViews(combatant => combatant.actor === actor);
   });
+  for (const hook of ["createActor", "deleteActor"]) {
+    Hooks.on(hook, () => {
+      if (combatWindow?.rendered && !game.user.isGM) combatWindow.render();
+    });
+  }
 
   Hooks.on("preUpdateCombat", (combat, changes, options) => {
     if (!game.user.isGM || !combat.getFlag(MODULE_ID, LOCK_FLAG)) return;
@@ -323,6 +335,42 @@ function queueBattleUpdate(update) {
   return pending;
 }
 
+function ownsParticipant(combat, user) {
+  return combat.combatants.some(entry => entry.actor?.type === "character"
+    && entry.actor.testUserPermission(user, "OWNER"));
+}
+
+function ownedCharacters(user) {
+  return game.actors.filter(actor => actor.type === "character"
+    && actor.testUserPermission(user, "OWNER"))
+    .sort((a, b) => NAME_ORDER.compare(a.name, b.name));
+}
+
+async function joinCombat({ combatId, actorId }, user) {
+  const combat = game.combats.get(combatId);
+  const actor = game.actors.get(actorId);
+  if (!combat || actor?.type !== "character" || !actor.testUserPermission(user, "OWNER")
+      || ownsParticipant(combat, user)) return false;
+  // Prefer a visible token of the selected character on the encounter scene.
+  const scene = combat.scene || canvas.scene;
+  const token = scene?.tokens.find(entry => entry.actorId === actor.id && !entry.hidden
+    && entry.actor?.testUserPermission(user, "OWNER"));
+  if (!combat.getFlag(MODULE_ID, BATTLE_FLAG)) await combat.setFlag(MODULE_ID, BATTLE_FLAG, true);
+  const updates = combat.combatants.filter(entry => entry.initiative == null)
+    .map(entry => ({ _id: entry.id, initiative: INITIAL_INITIATIVE }));
+  if (updates.length) await combat.updateEmbeddedDocuments("Combatant", updates);
+  if (!game.combats.has(combatId) || !actor.testUserPermission(user, "OWNER")
+      || ownsParticipant(combat, user)) return false;
+  await combat.createEmbeddedDocuments("Combatant", [{
+    actorId: actor.id,
+    ...(token ? { tokenId: token.id, sceneId: token.parent.id } : {}),
+    hidden: false,
+    initiative: INITIAL_INITIATIVE,
+    flags: { [MODULE_ID]: { [INITIAL_INITIATIVE_FLAG]: true } }
+  }]);
+  return true;
+}
+
 function isGmCombatant(combatant) {
   return !(combatant.actor?.hasPlayerOwner ?? combatant.hasPlayerOwner);
 }
@@ -330,6 +378,113 @@ function isGmCombatant(combatant) {
 function isFriendlyNpc(combatant) {
   const disposition = combatant.token?.disposition ?? combatant.actor?.prototypeToken?.disposition;
   return isGmCombatant(combatant) && disposition === CONST.TOKEN_DISPOSITIONS.FRIENDLY;
+}
+
+function installCarouselColors() {
+  let observer;
+  let observedContainer;
+  let scheduled = false;
+  let previousOrderKey;
+  let wasPreparing = false;
+  const refresh = () => {
+    scheduled = false;
+    const dock = ui.combatDock;
+    const container = dock?.element?.querySelector(".combat-dock #combatants");
+    if (container !== observedContainer) {
+      observer?.disconnect();
+      observedContainer = container;
+      previousOrderKey = undefined;
+      wasPreparing = false;
+      if (container) {
+        observer ??= new MutationObserver(schedule);
+        observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+      }
+    }
+    if (!container) return;
+    const resolution = getResolution(dock.combat);
+    const preparing = isBattleManaged(dock.combat) && !resolution;
+    container.toggleAttribute("data-evil-twd-battle-managed", isBattleManaged(dock.combat));
+    if (wasPreparing && !preparing) dock.updateOrder?.();
+    wasPreparing = preparing;
+    container.toggleAttribute("data-evil-twd-preparing", preparing);
+    // Nested Combat updates do not necessarily emit individual updateCombatant hooks.
+    // Reconcile the dock's cached portrait order when the committed action map changes.
+    const orderKey = resolution ? JSON.stringify([dock.combat.id, resolution.round, resolution.actions]) : null;
+    if (orderKey !== previousOrderKey) {
+      previousOrderKey = orderKey;
+      if (resolution && dock.portraits?.length && typeof dock.reconcileCombatants === "function") {
+        dock.reconcileCombatants();
+      }
+    }
+    const separator = container.querySelector(":scope > .separator");
+    if (preparing) {
+      const portraits = Array.from(container.querySelectorAll(".combatant-portrait[data-combatant-id]"));
+      const priority = portrait => {
+        const entry = dock.combat?.combatants.get(portrait.dataset.combatantId);
+        if (!entry || entry.getFlag("combat-tracker-dock", "event")) return 3;
+        return !isGmCombatant(entry) ? 0 : isFriendlyNpc(entry) ? 1 : 2;
+      };
+      portraits.sort((a, b) => priority(a) - priority(b));
+      portraits.forEach((portrait, index) => {
+        const order = String(index * 100);
+        if (portrait.style.order !== order) portrait.style.order = order;
+      });
+    }
+    const cutoff = resolution && dock.trueCarousel && separator && separator.style.display !== "none"
+      ? Number.parseInt(separator.style.order, 10) : NaN;
+    for (const portrait of container.querySelectorAll(".combatant-portrait[data-combatant-id]")) {
+      const order = Number.parseInt(portrait.style.order, 10);
+      if (Number.isFinite(cutoff) && Number.isFinite(order) && order > cutoff) {
+        portrait.dataset.evilTwdNextRound = "true";
+      } else {
+        delete portrait.dataset.evilTwdNextRound;
+      }
+      const combatant = dock.combat?.combatants.get(portrait.dataset.combatantId);
+      const visible = combatant && !portrait.classList.contains("hidden")
+        && (game.user.isGM || (!combatant.hidden && combatant.visible));
+      if (!visible || combatant.getFlag("combat-tracker-dock", "event")) {
+        delete portrait.dataset.evilTwdSide;
+        portrait.querySelector(".evil-twd-carousel-action")?.remove();
+        continue;
+      }
+      portrait.dataset.evilTwdSide = !isGmCombatant(combatant) ? "player"
+        : isFriendlyNpc(combatant) ? "ally" : "adversary";
+      const action = isBattleManaged(dock.combat) && !combatant.isDefeated
+        ? ACTIONS.find(entry => entry.id === getBattleActionId(combatant, resolution)) : null;
+      let badge = portrait.querySelector(".evil-twd-carousel-action");
+      if (!action) {
+        badge?.remove();
+        continue;
+      }
+      if (!badge) {
+        badge = document.createElement("i");
+        badge.className = "evil-twd-carousel-action";
+        portrait.append(badge);
+      }
+      const classes = `evil-twd-carousel-action fa-solid ${action.icon}`;
+      if (badge.className !== classes) badge.className = classes;
+      badge.dataset.battleAction = action.id;
+      badge.setAttribute("aria-label", action.label);
+      badge.setAttribute("role", "img");
+    }
+  };
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    queueMicrotask(refresh);
+  }
+  for (const hook of ["renderCombatDock", "closeCombatDock", "combatDock:playIntroAnimation",
+    "renderCombatTracker", "createCombatant", "updateCombatant", "deleteCombatant",
+    "updateCombat", "updateActor", "updateToken"]) Hooks.on(hook, schedule);
+  schedule();
+}
+
+// Keep each action phase ahead of the next, with PJ > hostile/neutral NPC > friendly NPC.
+function getBattleInitiative(combatant, phaseIndex) {
+  if (combatant.isDefeated) return 0;
+  if (phaseIndex < 0) return 1;
+  const priority = !isGmCombatant(combatant) ? 2 : isFriendlyNpc(combatant) ? 0 : 1;
+  return 3 * (ACTIONS.length - phaseIndex) + priority;
 }
 
 function hasSharedAction(combatant) {
@@ -357,7 +512,7 @@ async function changeBattleAction({ combatId, combatantId, round, actionId, reso
   if (newPhase < phaseIndex || getPhaseIndex(combatant, resolution) < phaseIndex) return false;
   if (resolution.actions[combatantId] === actionId) return true;
 
-  const initiative = ACTIONS.length + 1 - newPhase;
+  const initiative = getBattleInitiative(combatant, newPhase);
   const order = combat.turns.map(entry => ({
     id: entry.id,
     initiative: entry.id === combatantId ? initiative : entry.initiative
@@ -410,6 +565,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       showHelp: CombatWindow.#showHelp,
       createBattle: CombatWindow.#dispatch,
       showPlayers: CombatWindow.#dispatch,
+      joinCombat: CombatWindow.#dispatch,
       resolve: CombatWindow.#dispatch,
       previousPhase: CombatWindow.#dispatch,
       nextPhase: CombatWindow.#dispatch,
@@ -494,12 +650,14 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       return {
         id: combatant.id,
         name: combatant.name,
+        shortName: combatant.name.trim().split(/\s+/)[0],
         image,
         animated: foundry.helpers.media.VideoHelper.hasVideoExtension(image),
         chosen,
         canChoose,
         showActions: !resolution || canChoose,
         npc,
+        portraitSide: !npc ? "player" : isFriendlyNpc(combatant) ? "ally" : "adversary",
         friendly: isGM && isFriendlyNpc(combatant),
         shared,
         hidden: combatant.hidden,
@@ -510,6 +668,8 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     });
 
     if (!resolution) rows.sort((a, b) => NAME_ORDER.compare(a.name, b.name));
+    const canJoin = Boolean(combat && !isGM && !ownsParticipant(combat, game.user)
+      && ownedCharacters(game.user).length);
     const groups = (resolution ? [
       ...ACTIONS.map((action, index) => ({
         ...action,
@@ -520,11 +680,12 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       { label: "Sans action", icon: "fa-minus", rows: rows.filter(row => !row.defeated && !row.chosen) },
       { label: "Hors combat", icon: "fa-skull", rows: rows.filter(row => row.defeated) }
     ] : [
-      { side: "player", singular: "Personnage joueur", plural: "Personnages joueurs", rows: rows.filter(row => !row.npc) },
+      { side: "player", singular: "Personnage joueur", plural: "Personnages joueurs", rows: rows.filter(row => !row.npc), canJoin },
       { side: "ally", singular: "Allié", plural: "Alliés", rows: rows.filter(row => row.shared && !row.hidden) },
       { side: "adversary", singular: "Adversaire", plural: "Adversaires", rows: rows.filter(row => row.npc && (!row.shared || row.hidden)) }
-    ].map(({ side, singular, plural, rows }) => ({ side, label: rows.length === 1 ? singular : plural, rows })))
-      .filter(group => group.rows.length);
+    ].map(({ side, singular, plural, rows, canJoin }) => ({ side, label: rows.length === 1 && !canJoin ? singular : plural, rows, canJoin })))
+      .filter(group => group.rows.length || group.canJoin);
+    if (resolution && canJoin) groups.unshift({ side: "player", label: "Personnages joueurs", rows: [], canJoin: true });
 
     const roundBlockReason = combat && !resolution ? getRoundBlockReason(combat) : "";
     const showOrder = Boolean(combat && !resolution);
@@ -537,7 +698,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       ...context, combat, isGM, resolution, groups, roundBlockReason, showOrder, orderPreview,
       canPreviousPhase: navigation.previous !== undefined,
       canNextPhase: navigation.next !== undefined,
-      hasRows: rows.length > 0,
+      hasRows: rows.length > 0 || canJoin,
       round: combat?.round || 1,
       phase: resolution ? "Résolution d’action" : "Déclaration d’action"
     };
@@ -623,6 +784,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       ?? target.closest("li.combatant")?.dataset.combatantId;
     const combatant = combat?.combatants.get(combatantId);
 
+    if (command === "joinCombat" && !game.user.isGM) return this.#joinCombat(combat);
     if (command === "chooseAction") {
       if (!combatant || combatant.isDefeated
           || (!combatant.isOwner && (combatant.hidden || !hasSharedAction(combatant)))) return;
@@ -692,6 +854,38 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return combat;
   }
 
+  async #joinCombat(combat) {
+    if (!combat || ownsParticipant(combat, game.user)) return;
+    const candidates = ownedCharacters(game.user);
+    if (!candidates.length) return;
+    let actorId = candidates[0].id;
+    if (candidates.length > 1) {
+      const content = document.createElement("fieldset");
+      const legend = document.createElement("legend");
+      legend.textContent = "Personnage à ajouter";
+      const select = document.createElement("select");
+      select.name = "actor";
+      select.setAttribute("aria-label", legend.textContent);
+      candidates.forEach(actor => select.add(new Option(actor.name, actor.id)));
+      content.append(legend, select);
+      actorId = await DialogV2.wait({
+        classes: ["evil-twd-combat"],
+        window: { title: "TWD - Choisir un personnage" },
+        content: content.outerHTML,
+        buttons: [
+          { action: "add", label: "Valider", default: true, callback: (_event, button) => button.form.elements.actor.value },
+          { action: "cancel", label: "Annuler", callback: () => null }
+        ],
+        modal: true
+      });
+    }
+    if (!actorId || ownsParticipant(combat, game.user)) return;
+    const gm = game.users.activeGM;
+    if (!gm) throw new Error("Un MJ doit être connecté pour ajouter un personnage.");
+    const added = await gm.query(JOIN_COMBAT_QUERY, { combatId: combat.id, actorId }, { timeout: 5000 });
+    if (!added) throw new Error("Ce personnage ne peut plus être ajouté à la rencontre.");
+  }
+
   async #activateBattle(combat) {
     if (!combat.getFlag(MODULE_ID, BATTLE_FLAG)) await combat.setFlag(MODULE_ID, BATTLE_FLAG, true);
     const updates = combat.combatants.filter(combatant => combatant.initiative == null)
@@ -705,7 +899,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const updates = combat.combatants.map(combatant => {
       const index = ACTIONS.findIndex(action => action.id === combatant.getFlag(MODULE_ID, ACTION_FLAG));
       if (index >= 0) actions[combatant.id] = ACTIONS[index].id;
-      const initiative = combatant.isDefeated ? 0 : index < 0 ? 1 : ACTIONS.length + 1 - index;
+      const initiative = getBattleInitiative(combatant, index);
       return { _id: combatant.id, initiative };
     });
     const round = combat.round;
@@ -805,23 +999,26 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
     const combat = encounter ?? await this.#createBattle();
     if (!combat || !game.combats.has(combat.id)) return;
-    const duplicate = combat.combatants.some(combatant => token
-      ? combatant.tokenId === token.id && combatant.sceneId === token.parent.id
-      : !combatant.tokenId && combatant.actorId === actor.id);
-    if (duplicate) return;
-    const dataToCreate = token
-      ? { actorId: token.actorId, tokenId: token.id, sceneId: token.parent.id }
-      : { actorId: actor.id };
-    const combatantSource = { actor: token?.actor ?? actor, token };
-    const shared = isFriendlyNpc(combatantSource);
-    // The tracker can render as soon as the combatant is created.
-    await this.#activateBattle(combat);
-    await combat.createEmbeddedDocuments("Combatant", [{
-      ...dataToCreate,
-      hidden: !shared && Boolean(token?.hidden || isGmCombatant(combatantSource)),
-      initiative: INITIAL_INITIATIVE,
-      flags: { [MODULE_ID]: { [INITIAL_INITIATIVE_FLAG]: true, ...(shared ? { [SHARED_ACTION_FLAG]: true } : {}) } }
-    }]);
+    return queueBattleUpdate(async () => {
+      if (!game.combats.has(combat.id)) return;
+      const duplicate = combat.combatants.some(combatant => token
+        ? combatant.tokenId === token.id && combatant.sceneId === token.parent.id
+        : !combatant.tokenId && combatant.actorId === actor.id);
+      if (duplicate) return;
+      const dataToCreate = token
+        ? { actorId: token.actorId, tokenId: token.id, sceneId: token.parent.id }
+        : { actorId: actor.id };
+      const combatantSource = { actor: token?.actor ?? actor, token };
+      const shared = isFriendlyNpc(combatantSource);
+      // The tracker can render as soon as the combatant is created.
+      await this.#activateBattle(combat);
+      await combat.createEmbeddedDocuments("Combatant", [{
+        ...dataToCreate,
+        hidden: !shared && Boolean(token?.hidden || isGmCombatant(combatantSource)),
+        initiative: INITIAL_INITIATIVE,
+        flags: { [MODULE_ID]: { [INITIAL_INITIATIVE_FLAG]: true, ...(shared ? { [SHARED_ACTION_FLAG]: true } : {}) } }
+      }]);
+    });
   }
 
   async #chooseToken(candidates) {

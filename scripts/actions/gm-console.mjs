@@ -11,6 +11,7 @@ import { openExploration } from "./exploration.mjs";
 import { openNPCGenerator } from "./npc-generator.mjs";
 import { openThreatGenerator } from "./threat-generator.mjs";
 import { openToolConsole } from "./tool-console.mjs";
+import { startWalkerDrag } from "./walker-deployment.mjs";
 
 export async function openGMConsole() {
   if (!game.user.isGM || game.system.id !== "twdu") {
@@ -43,7 +44,8 @@ export async function openGMConsole() {
       entries: [
         { key: "exploration", run: openExploration, tooltip: "Tire un lieu, son contenu et une trouvaille pour le MJ.", icon: "tables/exploration-fouilles.webp", label: "Exploration et fouilles" },
         { key: "npc", run: openNPCGenerator, tooltip: "Génère un PNJ, sa réaction, ses problèmes et son équipement.", icon: "tables/survivants-rencontres.webp", label: "Génération PNJ" },
-        { key: "threat", run: openThreatGenerator, tooltip: "Tire la menace du lieu et le délai d’arrivée des rôdeurs.", icon: "tables/rodeurs.webp", label: "Génération menace" }
+        { key: "threat", run: openThreatGenerator, tooltip: "Tire la menace du lieu et le délai d'arrivée des rôdeurs.", icon: "tables/rodeurs.webp", label: "Génération menace" },
+        { key: "walker", drag: startWalkerDrag, tooltip: "Glisser sur la scène pour déployer un rôdeur aléatoire.", icon: "divers/icone_token.webp", label: "Déployer rôdeur" }
       ]
     }
   ];

@@ -12,9 +12,11 @@ import { openPerils } from "./actions/perils.mjs";
 import { openRollRequest } from "./actions/roll-request.mjs";
 import { requestCombatMishap } from "./actions/combat-mishap.mjs";
 import { openHorde } from "./actions/horde.mjs";
+import { registerWalkerDeployment } from "./actions/walker-deployment.mjs";
 
 Hooks.once("init", () => {
   if (game.system.id !== "twdu") return;
+  registerWalkerDeployment();
   const module = game.modules.get("evil-twd-compendium");
   Object.assign(module.api ??= {}, {
     requestLoot,
