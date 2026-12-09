@@ -3,6 +3,7 @@ const IMAGE_URL = new URL("../assets/animation/Merder.png", import.meta.url).hre
 const SOUND_URL = new URL("../assets/animation/son_merder.mp3", import.meta.url).href;
 const DURATION = 5_000;
 const SESSION_DURATION = 20_000;
+const SESSION_REPLACEMENT_FADE = 250;
 const LEGACY_SETTINGS = "stressAnimation";
 const MODE_SETTING = "stressAnimationMode";
 const VOLUME_SETTING = "stressAnimationVolume";
@@ -14,6 +15,8 @@ const BUTTON_CLASS = "evil-twd-play-stress-animation";
 const CHAT_RENDER_TIMEOUT = 15_000;
 
 let animationQueue = Promise.resolve();
+let sessionAnimationController;
+let sessionRequest = 0;
 
 Hooks.once("init", () => {
   if (game.system.id !== "twdu") return;
@@ -114,6 +117,7 @@ async function playSessionAnimation(key, { optional = false } = {}) {
   if (!game.user.isGM) return;
   const imageUrl = getSessionImageUrl(key);
   if (!imageUrl) throw new Error("Animation de fin de séance inconnue.");
+  const request = ++sessionRequest;
 
   const image = new Image();
   image.src = imageUrl;
@@ -123,6 +127,7 @@ async function playSessionAnimation(key, { optional = false } = {}) {
     if (optional) return;
     throw new Error(`Animation indisponible : ${imageUrl.split("/").at(-1)}.`);
   }
+  if (request !== sessionRequest) return;
 
   const recipients = game.users.filter(user => user.active && user.id !== game.user.id);
   await Promise.all([
@@ -227,11 +232,16 @@ function onRenderChatMessage(message, html) {
 }
 
 function enqueueSessionAnimation(imageUrl) {
-  return enqueueAnimation(() => true, {
+  // A newer session animation supersedes both the displayed and pending one.
+  sessionAnimationController?.abort();
+  const controller = new AbortController();
+  sessionAnimationController = controller;
+  return enqueueAnimation(() => !controller.signal.aborted, {
     imageUrl,
     soundUrl: null,
     closeLabel: "Fermer l’animation de fin de séance",
-    duration: SESSION_DURATION
+    duration: SESSION_DURATION,
+    signal: controller.signal
   });
 }
 
@@ -246,41 +256,73 @@ async function showAnimation(canDisplay, {
   imageUrl = IMAGE_URL,
   soundUrl = SOUND_URL,
   closeLabel = "Fermer l’animation de stress",
-  duration = DURATION
+  duration = DURATION,
+  signal
 } = {}) {
   const image = new Image();
   image.src = imageUrl;
   image.alt = "";
   image.draggable = false;
-  await image.decode();
-  if (!canDisplay()) return;
-  const volume = soundUrl ? game.settings.get(MODULE_ID, VOLUME_SETTING) : 0;
-  const sound = volume > 0 ? new Audio(soundUrl) : null;
-  if (sound) sound.volume = volume / 100;
-
-  const overlay = document.createElement("button");
-  overlay.type = "button";
-  overlay.className = "evil-twd-stress-animation";
-  overlay.setAttribute("aria-label", closeLabel);
-  overlay.append(image);
-
-  document.body.append(overlay);
-
-  const fade = overlay.animate([
-    { opacity: 0 },
-    { opacity: 1, offset: 0.1 },
-    { opacity: 1, offset: 0.85 },
-    { opacity: 0 }
-  ], { duration, fill: "both" });
-  overlay.addEventListener("click", () => fade.finish(), { once: true });
-
+  let abort;
+  const cancelled = signal && new Promise(resolve => {
+    abort = () => resolve(false);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort, { once: true });
+  });
+  const decode = image.decode().then(() => true);
+  let overlay, fade, sound;
   try {
+    if (!(await (cancelled ? Promise.race([decode, cancelled]) : decode)) || !canDisplay()) return;
+    const volume = soundUrl ? game.settings.get(MODULE_ID, VOLUME_SETTING) : 0;
+    sound = volume > 0 ? new Audio(soundUrl) : null;
+    if (sound) sound.volume = volume / 100;
+  
+    overlay = document.createElement("button");
+    overlay.type = "button";
+    overlay.className = "evil-twd-stress-animation";
+    overlay.setAttribute("aria-label", closeLabel);
+    overlay.append(image);
+  
+    document.body.append(overlay);
+  
+    fade = overlay.animate([
+      { opacity: 0 },
+      { opacity: 1, offset: 0.1 },
+      { opacity: 1, offset: 0.85 },
+      { opacity: 0 }
+    ], { duration, fill: "both" });
+    overlay.addEventListener("click", () => fade.finish(), { once: true });
+
     sound?.play().catch(error => {
       if (error.name !== "AbortError") console.warn(`${MODULE_ID} | Stress animation sound`, error);
     });
-    await fade.finished;
+    await (cancelled ? Promise.race([fade.finished, cancelled]) : fade.finished);
   } finally {
+    signal?.removeEventListener("abort", abort);
     sound?.pause();
-    overlay.remove();
+    if (signal?.aborted && overlay && fade) {
+      const opacity = getComputedStyle(overlay).opacity;
+      overlay.style.pointerEvents = "none";
+      fade.cancel();
+      const exit = overlay.animate([{ opacity }, { opacity: 0 }], {
+        duration: SESSION_REPLACEMENT_FADE,
+        easing: "ease-out",
+        fill: "both"
+      });
+      let timeout;
+      try {
+        // Do not block the next animation if the browser suspends rendering.
+        await Promise.race([
+          exit.finished,
+          new Promise(resolve => {
+            timeout = setTimeout(resolve, SESSION_REPLACEMENT_FADE + 50);
+          })
+        ]);
+      } finally {
+        clearTimeout(timeout);
+        exit.cancel();
+        overlay.remove();
+      }
+    } else overlay?.remove();
   }
 }

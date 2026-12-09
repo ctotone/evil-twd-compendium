@@ -4,7 +4,7 @@
 
 Le module rassemble les outils nécessaires pour préparer une partie, improviser une rencontre et gérer les situations de jeu sans multiplier les recherches dans les règles ou les compendiums. Il complète le système TWDU sans remplacer les fiches de personnage ni les mécaniques natives de jets.
 
-**Documentation de référence : version 1.7.0** · Foundry VTT v14 · Système TWDU 5.0.0.
+**Documentation de référence : version 1.7.1** · Foundry VTT v14 · Système TWDU 5.0.0.
 
 ## Sommaire
 
@@ -395,6 +395,8 @@ Le volume audio peut être réglé indépendamment.
 ### Animations de fin de session
 
 Depuis **XP et fin de session**, le MJ peut diffuser les animations associées aux questions du bilan de séance, au monologue ou flashback et à Surmonter sa peur lorsqu'elle est disponible. Le rappel de règle Surmonter sa peur peut également être publié.
+
+Une nouvelle animation de fin de session remplace celle déjà affichée après un bref fondu de sortie ; les animations précédentes encore en attente sont annulées.
 
 ### Pause de jeu
 
