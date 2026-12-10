@@ -1,5 +1,7 @@
 # REX de mission — Animation sur un 1 de stress dans TWDU
 
+> Archive de mission du 5 décembre 2026. L’animation est intégrée à la version 1.7.2 dans `scripts/stress-animation.mjs`. Pour une reprise actuelle, consulter [REPRISE.md](REPRISE.md). Les décisions et questions de cette transmission décrivent le cadrage initial.
+
 Transmission du 5 décembre 2026. La phase des macros MJ est terminée. Cette mission ouvre le chantier de l’animation des jets, avec **Foundry — Développement Foundry** comme plugin principal. **Pilote — Direction de projets IA** a cadré la passation.
 
 ## Déclencheur validé

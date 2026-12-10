@@ -1,5 +1,98 @@
 # Reprise du module TWD
 
+État vérifié le 10 décembre 2026. Document de continuité pour Foundry — Développement Foundry.
+
+## Base actuelle
+
+- Module `evil-twd-compendium`, titre de manifeste **Evilbram - Ressources The Walking Dead**, auteur **Evilbram**.
+- Dernière release publiée **Evilbram - TWDU Assistant 1.7.2**, tag `1.7.2`, publiée le 9 décembre 2026 à 23 h 09 UTC, soit le 10 décembre à 0 h 09 à Paris.
+- Dépôt `D:\Github\evil-twd-compendium`, branche `main`, commit `a85c38c56b414572587049deac13f9f9a2e4e71c`. Au contrôle, HEAD local, main distant et tag 1.7.2 pointent sur ce commit. Le dépôt était propre avant cette actualisation documentaire.
+- Copie Foundry `F:\Foundry Data\Data\modules\evil-twd-compendium`. Le code, les styles, les templates, les assets, le manifeste, le README et la licence concordent avec le dépôt, en tenant compte des seules différences de fins de ligne.
+- Cible du manifeste **Foundry V14**, vérifiée **14.371**, système **TWDU 5.0.0**. Cette cible déclarée sert de référence pour la prochaine intervention.
+- Le README à la racine contient le guide utilisateur détaillé. La transmission technique est dans `.docs`.
+
+[Release actuelle](https://github.com/ctotone/evil-twd-compendium/releases/tag/1.7.2)
+
+## Fonctionnalités présentes
+
+- **Console MJ** et **Console joueur**, demandes de jets, jets libres D6/D66/D666 et accès aux tables. Les tables sont importées à la demande dans le monde, puis leur copie locale est réutilisée.
+- **Exploration et fouilles**, générateurs de lieux, PNJ et menace, jets de blessures critiques et d’attaque de rôdeur, autres périls et niveau de menace.
+- **Fenêtre de combat** avec déclaration et partage des actions, préparation et résolution du round, participants PJ/PNJ et utilisation du combat natif Foundry.
+- **Carrousel de combat TWDU**, introduit en 1.7.2, activé par défaut et désactivable par le MJ. Portraits et noms courts, taille compacte et défilement horizontal. En résolution, regroupement par action, icône de groupe et contour doré du groupe actif.
+- **Combat de horde**, assistant MJ et cartes de chat partagées. Le README décrit le seuil, les attaques résolues, le report des succès et les commandes de round.
+- **Déploiement de rôdeurs** par glisser-déposer depuis la Console MJ. Bibliothèque actuelle de **90 visuels** dans `assets/token/rodeurs/`, actualisés en 1.7.2. Consultation dynamique du dossier et exclusion des 39 derniers visuels. Tokens hostiles sans acteur associé.
+- **Rappels MJ** configurables, animation sur un 1 de stress, animations XP et fin de session et pause de jeu. La 1.7.1 a remplacé les visuels XP de fin de session.
+- **17 compendiums**, dont **Macros MJ** et **Livre de règles**. Lecture des copies de packs faite pendant cette revue. Comptes actuels des documents principaux, **107 Actors**, **409 Items**, **81 RollTables**, **14 Macros**, **1 JournalEntry de 30 pages**. Les bases contiennent aussi 41 dossiers, 116 items embarqués et 1 014 résultats de table.
+- **471 assets** dans le module, dont les 90 rôdeurs. Les ajouts non encore cités dans le code peuvent être utilisés par des dossiers dynamiques, des packs, des macros du monde ou du contenu utilisateur.
+
+## Où intervenir
+
+| Sujet | Source actuelle |
+| --- | --- |
+| API publique des outils | `scripts/macro-api.mjs` |
+| Fonctions métier | `scripts/actions/` |
+| Consoles | `actions/gm-console.mjs`, `player-console.mjs`, `tool-console.mjs` et `styles/player-console.css` |
+| Jets et ouverture des tables | `actions/player-table-rolls.mjs`, `dice-roller.mjs`, `world-roll-table.mjs` |
+| Fenêtre de combat et carrousel | `scripts/combat-window.mjs`, `templates/combat-window.hbs`, `styles/combat-window.css` |
+| Horde et déploiement des rôdeurs | `actions/horde.mjs`, `actions/walker-deployment.mjs` |
+| Rappels et animations | `scripts/broken-reminder.mjs`, `stress-animation.mjs`, `game-pause.mjs` et styles associés |
+| Raccourcis, compatibilité anciennes macros | `scripts/macro-hotbar.mjs`, `macro-migration.mjs`, `legacy-macro-commands.mjs` |
+| Contenu et images | `packs/`, `assets/` |
+
+Les chemins abrégés `actions/…` du tableau sont relatifs à `scripts/`.
+
+Les macros du pack sont des lanceurs de l’API du module. Pour changer le comportement d’un outil, commencer par sa fonction dans `scripts/actions/`. Préserver l’alias public `openDiceRoller`, qui ouvre la Console joueur, ainsi que l’API `openCombatWindow()` déclarée par la fenêtre de combat. Les APIs d’animation sont initialisées dans `stress-animation.mjs`.
+
+## Invariants et données persistantes
+
+- Conserver les identifiants des packs, documents et sous-documents, ainsi que les doublons intentionnels d’équipement, les probabilités et les classements validés. Les UUID internes doivent rester portables entre mondes.
+- Les compendiums thématiques restent dans les quatre dossiers TWD existants, tri manuel et couleur `#4b0606`. Macros MJ et Livre de règles restent à la racine. Bannière commune `assets/banners/banner_compendium.webp`.
+- Les copies de tables déjà importées dans le monde peuvent avoir été personnalisées. `world-roll-table.mjs` les retrouve par leur UUID de provenance et les réutilise.
+- Préserver les migrations de macros officielles reconnues et les emplacements des raccourcis. Les fichiers `macro-migration.mjs` et `legacy-macro-commands.mjs` restent actifs pour les mondes plus anciens.
+- Préserver les flags du combat `battleEnabled`, `battleResolution`, `battleAction`, `battleActionShared`, `battleInitialInitiative`, le réglage `combatCarousel` et la position `combatWindowPosition`.
+- L’historique `walkerDeploymentHistory` est enregistré par monde. Le flag de token `walker` identifie les rôdeurs déployés. Les noms de réglages et de flags participent à la compatibilité des données.
+- Pour toute évolution multijoueur, vérifier l’autorité du MJ actif, les droits du demandeur, la visibilité des résultats et les événements pouvant se répéter. Pour les animations, contrôler aussi le retour après rechargement et le push du jet de stress.
+- Utiliser les classes du thème TWDU pour les nouvelles interfaces. Préserver les surcharges CSS possibles et le contraste des tables.
+- `.docs` conserve le contexte interne du projet et reste exclu des ZIP installables.
+
+## Packaging et publication
+
+La distribution actuelle contient `module.json`, `README.md`, `LICENSE`, `assets/`, `packs/`, `scripts/`, `styles/` et `templates/`, sous une racine `evil-twd-compendium/`.
+
+- Manifeste stable sur `https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json`.
+- Téléchargement courant sur `https://github.com/ctotone/evil-twd-compendium/releases/download/1.7.2/evil-twd-compendium-1.7.2.zip`.
+- Convention de release **Evilbram - TWDU Assistant X.Y.Z**, tag **X.Y.Z**. Joindre le ZIP et `module.json` à la release.
+- Pour une nouvelle version, aligner manifeste local, manifeste dans le ZIP, lien download et lien d’installation du README. Comparer les inventaires dans les deux sens pour repérer les assets ajoutés seulement au DEV. Un oubli précédent concernait `audio-horde.webp`, `audio-rodeur.webp` et `icone-son.png`.
+- Travailler sur des copies des LevelDB pour leur lecture et leur préparation. Les fichiers `CURRENT`, `MANIFEST-…`, les `.ldb` et les journaux numériques peuvent être nécessaires à la base. Garder leur cohérence. Les traces `LOCK`, `LOG`, `LOG.old`, les dossiers de staging, `.git` et `.docs` sont exclus du ZIP.
+- Après préparation, rouvrir les packs depuis le ZIP réel, contrôler IDs, comptes, références internes et assets, puis vérifier les téléchargements après publication.
+- La demande de publication 1.6.0 autorisait le push et la release de cette version. Pour une future intervention, suivre la demande active et son périmètre.
+
+## État des vérifications et première reprise
+
+Au 10 décembre, la release 1.7.2, ses pièces jointes, le tag et le commit ont été vérifiés via GitHub. Les fichiers du dépôt et du module installé ont été comparés. Les 17 packs du dépôt ont été ouverts sur copies pour relever les comptes ci-dessus. Cette revue documentaire n’a pas lancé de session Foundry ni retesté le multijoueur.
+
+Les validations en jeu de la phase 1.6.0 sont rapportées dans l’historique. La publication 1.7.2 est confirmée par Evilbram et par GitHub. Pour la prochaine fonctionnalité, partir du code actuel, lire la section du README correspondante, puis définir les contrôles ciblés selon le changement demandé. Vérifier d’abord la version et l’état Git pour tenir compte d’éventuels travaux intervenus depuis cette transmission.
+
+Le Foundry Validation Toolkit local **0.1.0** a servi aux contrôles de la release 1.6.0. Son analyse statique signale le chemin `horde_icone` sans extension, alors que le code essaie les extensions et trouve `horde_icone.webp`. La casse historique `Merder.png` est utilisée par le code. Ces deux éléments doivent être interprétés en lisant les références réelles. Impact de cette revue documentaire sur le toolkit, **aucun**.
+
+## Revue des fichiers de travail du 10 décembre
+
+| Élément examiné | Décision et motif |
+| --- | --- |
+| Anciens ZIP 1.1.1 à 1.6.0, dossiers de staging, caches et fichiers temporaires | Absents des deux racines du projet lors de la revue. Les précédents nettoyages ont déjà été faits. |
+| `.docs/macro/` | Conserver comme archives de conception et de provenance. Les outils exécutés aujourd’hui sont dans le module et les lanceurs sont dans le pack. |
+| `TWD_Macro_Journal_Regles_Originales_Essai.js` | Prototype ancien de génération de journal, identifié par son titre « essai ». Il n’est référencé par aucun script du module. Conservé avec les autres sources historiques du livre pour garder la trace de sa préparation. |
+| Autres générateurs de journaux | Conserver comme sources éditoriales historiques. Les packs présents restent la base du contenu installé. Une relance pourrait agir sur les journaux d’un monde. |
+| `.docs/REX-MISSION-ANIMATION-STRESS-TWDU.md` | Conserver et marquer comme mission historique, l’animation étant intégrée au module depuis. |
+| `legacy-macro-commands.mjs`, migrations et alias | Conserver. Importés par le code actuel pour la compatibilité des anciennes macros. |
+| Bibliothèque de rôdeurs et animations de session | Conserver. Utilisées par le déploiement dynamique et les outils de la version actuelle. |
+
+Aucun fichier temporaire supprimable avec certitude n’a été trouvé. Les anciennes sources ont été conservées pour leur valeur de provenance. L’actualisation porte sur la documentation de continuité.
+
+## Archives historiques
+
+Les sections ci-dessous décrivent leurs versions et leurs dates respectives. Pour reprendre le développement, utiliser l’état 1.7.2 en tête de ce document.
+
 ## Publication 1.6.0 — 8 décembre 2026
 
 Paquet préparé pour la release **Evilbram - TWDU Assistant 1.6.0**, tag **1.6.0**. Le manifeste stable reste sur main et son téléchargement pointe vers le ZIP de la release. Le README utilise cette même version.
