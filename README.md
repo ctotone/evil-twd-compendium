@@ -2,7 +2,7 @@
 
 Les outils du MJ et des joueurs réunis pour préparer, improviser et mener vos parties de **The Walking Dead Universe** sur Foundry VTT.
 
-**Version 1.7.2 · Foundry VTT v14 · TWDU 5.0.0**
+**Version 1.7.3 · Foundry VTT v14 · TWDU 5.0.0**
 
 ## Pour commencer
 
@@ -76,13 +76,17 @@ Quand les intentions sont renseignées, le MJ clique sur **Lancer le round**.
 
 ### 2. Résoudre le round
 
-La fenêtre regroupe les participants par action et suit la progression du combat. Le MJ passe d’une phase à l’autre avec les flèches ou les titres de groupe. Les joueurs effectuent leurs jets et déplacements avec les outils habituels.
+La fenêtre regroupe les participants par action et suit la progression du combat. Le MJ passe d’une phase à l’autre avec les flèches ou les titres de groupe. Un clic sur un nom active directement son tour ; un clic sur le titre du groupe revient au premier combattant. Les joueurs effectuent leurs jets et déplacements avec les outils habituels.
 
 Une intention peut encore être modifiée vers une action disponible. **Round suivant** ramène à la préparation avec les derniers choix présélectionnés.
 
 Les commandes MJ permettent aussi de masquer un participant, le marquer hors combat, pointer son token, le retirer ou partager le choix d’action d’un allié. Le drapeau termine la rencontre après confirmation.
 
 **Le carrousel en haut de l’écran** garde les participants sous les yeux et souligne en doré le groupe actif. Il se désactive dans les paramètres du module.
+
+## Cartes de chat
+
+L'option **Amélioration des cartes de chat**, activée par défaut, compacte les jets de compétence et les jets libres. Les dés restent visibles, le total des succès est conservé et le survol des dés de compétence détaille la base et les bonus. Le MJ peut révéler un jet privé. Le bouton **Forcer le jet** est réservé au MJ et aux propriétaires du personnage, sauf le compte OBS.
 
 ## Combat de horde
 

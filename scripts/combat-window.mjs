@@ -666,6 +666,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       previousPhase: CombatWindow.#dispatch,
       nextPhase: CombatWindow.#dispatch,
       jumpPhase: CombatWindow.#dispatch,
+      jumpCombatant: CombatWindow.#dispatch,
       nextRound: CombatWindow.#dispatch,
       endBattle: CombatWindow.#dispatch,
       chooseAction: CombatWindow.#dispatch,
@@ -746,6 +747,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         id: combatant.id,
         name: combatant.name,
         shortName: getShortCombatantName(combatant.name),
+        canJump: Boolean(isGM && resolution),
         chosen,
         canChoose,
         showActions: !resolution || canChoose,
@@ -903,6 +905,10 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       case "previousPhase": return queueBattleUpdate(() => this.#movePhase(combat, -1));
       case "nextPhase": return queueBattleUpdate(() => this.#movePhase(combat, 1));
       case "jumpPhase": return queueBattleUpdate(() => this.#jumpPhase(combat, target.dataset.battlePhase));
+      case "jumpCombatant": return queueBattleUpdate(() => {
+        if (!getResolution(combat) || !combatant) return;
+        return this.#setPhaseTurn(combat, combat.turns.findIndex(entry => entry.id === combatant.id));
+      });
       case "nextRound":
         return queueBattleUpdate(() => getResolution(combat) && combat.nextRound());
       case "endBattle": return this.#endBattle(combat);

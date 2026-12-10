@@ -100,7 +100,12 @@
               <span class="twd-battle-portrait" data-tooltip-text="{{row.name}}">
                 {{> battlePortraitMedia row}}
               </span>
-              <strong class="twd-battle-character" data-battle-side="{{row.portraitSide}}" title="{{row.name}}">{{row.shortName}}</strong>
+              {{#if row.canJump}}
+                <button type="button" class="twd-battle-character twd-battle-character-jump" data-action="jumpCombatant"
+                        data-battle-side="{{row.portraitSide}}" title="{{row.name}}" aria-label="Passer au tour de {{row.name}}">{{row.shortName}}</button>
+              {{else}}
+                <strong class="twd-battle-character" data-battle-side="{{row.portraitSide}}" title="{{row.name}}">{{row.shortName}}</strong>
+              {{/if}}
               {{#if row.showActions}}
                 <div class="twd-battle-actions" role="group" aria-label="Action de {{row.name}}">
                   {{#if row.canChoose}}

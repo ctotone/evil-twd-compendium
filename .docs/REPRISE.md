@@ -2,7 +2,18 @@
 
 État vérifié le 10 décembre 2026. Document de continuité pour Foundry — Développement Foundry.
 
-## Base actuelle
+## Clôture 1.7.3 — 10 décembre 2026
+
+Phase clôturée par Evilbram. Candidate 1.7.3, Foundry 14.371 / TWDU 5.0.0. La dernière release publiée demeure 1.7.2 jusqu'à publication manuelle. Base DEV : main, 9dc21441a103c1ad5bed54319e047b87ac4c95fd. Copie active : C:\Users\PC\AppData\Local\FoundryVTT\Data\modules\evil-twd-compendium.
+
+- Fenêtre de combat : en résolution, le MJ clique sur un nom pour activer directement le tour natif (focus carrousel / OBS Utils), ou sur le titre du groupe pour revenir au premier combattant.
+- Cartes de chat : nouveau réglage mondial compactRollCards, activé par défaut ; scripts/compact-roll-cards.mjs et styles/compact-roll-cards.css. Portrait et titre natifs conservés ; compétence avant stress, séparateur conditionnel, total global, formule et sous-totaux masqués. Valeur de base et infobulle de bonus nets enregistrées au jet via skillPoolBreakdown. Jets D6 multiples, D66 et D666 : dés individuels agrandis, sans total redondant.
+- Jets privés : masquage des dés pour les utilisateurs non autorisés, carte compacte avec ?, révélation par le MJ. Ce correctif de rendu ne change pas la confidentialité serveur. Pas de modification du mode « seulement pour moi ».
+- Forcer le jet : bouton 75 % / 24 px, uniquement MJ et propriétaires ; compte nommé exactement OBS exclu même s'il est propriétaire/MJ. Conditions natives du push conservées. La tentative de masquer les dés discarded a été annulée.
+- Assets : dice_classique.webp ajouté, dice_jet.webp actualisé. Remplacement de l'icône générique TWDU par dice_classique.webp. 472 assets, aucun asset propre au DEV absent de la copie active.
+- Contrôles : syntaxe de tous les scripts MJS vérifiée ; comparaison des assets et fichiers runtime. Les tests en jeu et OBS de la candidate complète et de l'installation ZIP restent à confirmer. Impact toolkit : aucun.
+
+## Base actuelle (historique 1.7.2)
 
 - Module `evil-twd-compendium`, titre de manifeste **Evilbram - Ressources The Walking Dead**, auteur **Evilbram**.
 - Dernière release publiée **Evilbram - TWDU Assistant 1.7.2**, tag `1.7.2`, publiée le 9 décembre 2026 à 23 h 09 UTC, soit le 10 décembre à 0 h 09 à Paris.

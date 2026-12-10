@@ -1,0 +1,117 @@
+/* Preserve the TWDU card, portrait, title and native dice rendering. */
+.evil-twd-compact-skill-roll .dice-result > .dice-formula {
+  display: none;
+}
+
+.evil-twd-compact-skill-roll .part-header {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  border: 0;
+  box-shadow: none;
+}
+
+.evil-twd-compact-skill-roll .part-header .part-formula {
+  flex: 1 1 auto;
+  font-weight: bold;
+  font-size: .8rem;
+  white-space: nowrap;
+}
+
+.evil-twd-compact-skill-roll .part-header .part-flavor,
+.evil-twd-compact-skill-roll .part-header .part-total {
+  display: none;
+}
+
+.evil-twd-compact-skill-roll .dice-buttons {
+  margin: 0 .5rem .5rem;
+}
+
+.evil-twd-compact-skill-roll .dice-buttons .dice-button.push {
+  width: 75%;
+  height: 24px;
+  min-height: 24px;
+  padding-block: 0;
+  line-height: 22px;
+}
+
+/* Separate competence dice from the following stress section only. */
+.evil-twd-compact-skill-roll .tooltip-part:is(.skill, .base):has(+ .tooltip-part.stress) {
+  border-bottom: 1px solid #756a585c;
+  padding-bottom: .25rem;
+  margin-bottom: .25rem;
+}
+
+/* Bring native dice closer to their section labels. */
+.evil-twd-compact-skill-roll .dice-tooltip ol.dice-rolls {
+  margin-top: -5px;
+}
+
+/* Competence dice need no heading. */
+.evil-twd-compact-skill-roll .tooltip-part:is(.skill, .base) .part-header {
+  display: none;
+}
+.evil-twd-compact-skill-roll .tooltip-part:is(.skill, .base) ol.dice-rolls {
+  margin-top: 0;
+}
+
+/* Numeric D6, D66 and D666: emphasize individual dice. */
+.evil-twd-compact-numeric-roll .dice-result > .dice-formula,
+.evil-twd-compact-numeric-roll .tooltip-part.base-roll .part-header {
+  display: none;
+}
+
+.evil-twd-compact-numeric-roll .dice-tooltip ol.dice-rolls {
+  margin: 0;
+}
+
+.evil-twd-compact-numeric-roll .dice-tooltip .dice-rolls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.evil-twd-compact-numeric-roll .dice-tooltip .dice-rolls .roll {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  font-size: 20px;
+  background-size: 32px 32px;
+  margin: 0;
+  text-align: center;
+}
+/* Private rolls: a single placeholder, never the real dice or their count. */
+.evil-twd-compact-private-roll .dice-result > :is(.dice-formula, .dice-tooltip, .dice-total) {
+  display: none;
+}
+
+.evil-twd-compact-private-roll .evil-twd-private-placeholder {
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+  margin: 0 auto;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  background: hsla(36, 11%, 53%, .3);
+}
+.evil-twd-reveal-controls {
+  display: flex;
+  justify-content: center;
+  margin: 0 .5rem .5rem;
+}
+
+.evil-twd-reveal-controls .evil-twd-reveal-roll {
+  width: 75%;
+}
+/* Compact skill-roll title only. */
+.evil-twd-compact-skill-roll .dice-roll > .header {
+  font-family: "Nu Gothic", sans-serif;
+  font-size: 1.2rem;
+  font-weight: bold;
+  text-transform: capitalize;
+  background-color: hsla(36, 11%, 53%, 0.3);
+}
