@@ -6,12 +6,20 @@
 
 - Module `evil-twd-compendium`, titre de manifeste **Evilbram - Ressources The Walking Dead**, auteur **Evilbram**.
 - Dernière release publiée **Evilbram - TWDU Assistant 1.7.2**, tag `1.7.2`, publiée le 9 décembre 2026 à 23 h 09 UTC, soit le 10 décembre à 0 h 09 à Paris.
-- Dépôt `D:\Github\evil-twd-compendium`, branche `main`, commit `a85c38c56b414572587049deac13f9f9a2e4e71c`. Au contrôle, HEAD local, main distant et tag 1.7.2 pointent sur ce commit. Le dépôt était propre avant cette actualisation documentaire.
+- Dépôt `D:\Github\evil-twd-compendium`, branche `main`. Dernier commit de cette phase, `74b407e2bb909eee937ee21053ae0e9368c225fe`, README allégé et poussé sur GitHub. Le tag de release `1.7.2` reste sur `a85c38c56b414572587049deac13f9f9a2e4e71c`.
 - Copie Foundry `F:\Foundry Data\Data\modules\evil-twd-compendium`. Le code, les styles, les templates, les assets, le manifeste, le README et la licence concordent avec le dépôt, en tenant compte des seules différences de fins de ligne.
 - Cible du manifeste **Foundry V14**, vérifiée **14.371**, système **TWDU 5.0.0**. Cette cible déclarée sert de référence pour la prochaine intervention.
-- Le README à la racine contient le guide utilisateur détaillé. La transmission technique est dans `.docs`.
+- Le README à la racine contient le guide rapide destiné au MJ et aux joueurs. La transmission technique est dans `.docs`.
 
 [Release actuelle](https://github.com/ctotone/evil-twd-compendium/releases/tag/1.7.2)
+
+## Clôture de la phase README — 10 décembre 2026
+
+Phase clôturée par Evilbram après validation du guide allégé. Le README est passé d’environ 4 100 à 890 mots. Chaque bouton des consoles MJ et joueur est présenté en une ligne. La horde tient en deux courts paragraphes. La fenêtre de combat est expliquée par ses deux temps, préparation des actions puis résolution du round, avec les commandes utiles au MJ et aux joueurs.
+
+Le README a été actualisé dans le dépôt et dans le module installé, puis poussé sur main au commit `74b407e2bb909eee937ee21053ae0e9368c225fe` (**Allège le guide MJ et joueur du README**). Le contenu distant a été comparé au fichier local après le push. La release 1.7.2 reste la base de distribution publiée. Le README de main intègre désormais cette révision documentaire.
+
+Pour la prochaine reprise, utiliser ce guide court comme référence éditoriale. Les explications détaillées des règles restent accessibles dans les outils et le Livre de règles. Relever l’état Git avant de commencer la prochaine demande.
 
 ## Fonctionnalités présentes
 
@@ -19,7 +27,7 @@
 - **Exploration et fouilles**, générateurs de lieux, PNJ et menace, jets de blessures critiques et d’attaque de rôdeur, autres périls et niveau de menace.
 - **Fenêtre de combat** avec déclaration et partage des actions, préparation et résolution du round, participants PJ/PNJ et utilisation du combat natif Foundry.
 - **Carrousel de combat TWDU**, introduit en 1.7.2, activé par défaut et désactivable par le MJ. Portraits et noms courts, taille compacte et défilement horizontal. En résolution, regroupement par action, icône de groupe et contour doré du groupe actif.
-- **Combat de horde**, assistant MJ et cartes de chat partagées. Le README décrit le seuil, les attaques résolues, le report des succès et les commandes de round.
+- **Combat de horde**, assistant MJ et cartes de chat partagées. Le README en présente le déroulement en quelques lignes. Les commandes et rappels utiles restent dans le panneau.
 - **Déploiement de rôdeurs** par glisser-déposer depuis la Console MJ. Bibliothèque actuelle de **90 visuels** dans `assets/token/rodeurs/`, actualisés en 1.7.2. Consultation dynamique du dossier et exclusion des 39 derniers visuels. Tokens hostiles sans acteur associé.
 - **Rappels MJ** configurables, animation sur un 1 de stress, animations XP et fin de session et pause de jeu. La 1.7.1 a remplacé les visuels XP de fin de session.
 - **17 compendiums**, dont **Macros MJ** et **Livre de règles**. Lecture des copies de packs faite pendant cette revue. Comptes actuels des documents principaux, **107 Actors**, **409 Items**, **81 RollTables**, **14 Macros**, **1 JournalEntry de 30 pages**. Les bases contiennent aussi 41 dossiers, 116 items embarqués et 1 014 résultats de table.
