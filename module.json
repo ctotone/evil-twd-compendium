@@ -1,11 +1,11 @@
 {
   "id": "evil-twd-compendium",
   "title": "Evilbram - The Walking Dead",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "type": "module",
   "url": "https://github.com/ctotone/evil-twd-compendium",
   "manifest": "https://raw.githubusercontent.com/ctotone/evil-twd-compendium/main/module.json",
-  "download": "https://github.com/ctotone/evil-twd-compendium/releases/download/1.7.4/evil-twd-compendium.zip",
+  "download": "https://github.com/ctotone/evil-twd-compendium/releases/download/1.7.5/evil-twd-compendium.zip",
   "description": "Assistant MJ pour The Walking Dead Universe.",
   "compatibility": {
     "minimum": "14",

@@ -1,8 +1,8 @@
-# Evilbram - Ressources The Walking Dead
+# Evilbram - The Walking Dead
 
 Les outils du MJ et des joueurs réunis pour préparer, improviser et mener vos parties de **The Walking Dead Universe** sur Foundry VTT.
 
-**Version 1.7.3 · Foundry VTT v14 · TWDU 5.0.0**
+**Version 1.7.5 · Foundry VTT v14 · TWDU 5.0.0**
 
 ## Pour commencer
 

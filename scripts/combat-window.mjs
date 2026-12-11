@@ -391,7 +391,10 @@ async function joinCombat({ combatId, actorId }, user) {
 }
 
 function isGmCombatant(combatant) {
-  return !(combatant.actor?.hasPlayerOwner ?? combatant.hasPlayerOwner);
+  // OBS needs ownership for camera tracking, but is not a gameplay participant.
+  const document = combatant.actor ?? combatant;
+  return !game.users.some(user => !user.isGM && user.name !== "OBS"
+    && document.testUserPermission(user, "OWNER"));
 }
 
 function isFriendlyNpc(combatant) {
