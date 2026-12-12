@@ -13,6 +13,68 @@
   color: var(--battle-ink);
 }
 
+.twd-battle-help-dialog .twd-battle-help-content {
+  max-height: min(68vh, 680px);
+  overflow-y: auto;
+  padding-right: .5rem;
+  line-height: 1.4;
+}
+
+.twd-battle-help-dialog .twd-battle-help-content h2 {
+  margin: 1rem 0 .45rem;
+  color: var(--battle-red);
+  font-size: 1.2em;
+  border-bottom: 1px solid var(--battle-line);
+}
+
+.twd-battle-help-dialog .twd-battle-help-content > h2:first-child {
+  margin-top: 0;
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules h3 {
+  margin: .8rem 0 .2rem;
+  padding: .2rem .4rem;
+  border-left: 4px solid var(--battle-action-color, var(--battle-line));
+  background: var(--battle-field);
+  color: var(--battle-ink);
+  font-size: 1.05em;
+}
+
+.twd-battle-help-dialog .twd-battle-help-test {
+  margin: .2rem 0;
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules ul {
+  margin-top: .25rem;
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--battle-ink);
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules :is(th, td) {
+  padding: .35rem .45rem;
+  border: 1px solid var(--battle-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules th {
+  color: #f4f0e8;
+  background: var(--battle-red);
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules td {
+  background: var(--battle-field);
+}
+
+.twd-battle-help-dialog .twd-battle-help-rules td:first-child {
+  width: 35%;
+  font-weight: bold;
+}
+
 .evil-twd-combat .window-content :is(legend, select, button) {
   color: var(--battle-ink);
 }

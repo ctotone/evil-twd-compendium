@@ -827,12 +827,7 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #showHelp() {
-    return DialogV2.prompt({
-      classes: ["evil-twd-combat"],
-      window: { title: game.user.isGM ? "TWD — Aide au combat" : "TWD — Aide au combat (joueur)", icon: "fa-solid fa-circle-question" },
-      position: { width: 440 },
-      modal: true,
-      content: game.user.isGM ? `<p>L’assistant de bataille rassemble les actions envisagées par les PJ et les PNJ, puis vous guide dans leur ordre de résolution. Les actions et les jets se résolvent sur les fiches de personnage.</p>
+    const usage = game.user.isGM ? `<p>L’assistant de bataille rassemble les actions envisagées par les PJ et les PNJ, puis vous guide dans leur ordre de résolution. Les actions et les jets se résolvent sur les fiches de personnage.</p>
         <ol>
           <li><strong>Préparation.</strong> Glissez les participants au combat (PJ et PNJ) dans la fenêtre et ouvrez-la chez les joueurs avec le bouton Joueurs. Chacun indique l’action envisagée pour son personnage ou pour un allié qui lui est confié. Le MJ choisit pour les autres PNJ. Pendant le round, un combattant dont la phase est en cours ou à venir peut encore choisir une action de la phase en cours ou d’une phase suivante.</li>
           <li><strong>Résolution.</strong> Cliquez sur <strong>Lancer le round</strong>, puis utilisez les flèches pour faire défiler les types d’action dans l’ordre du livre de règles. À leur tour, le MJ et les joueurs résolvent les actions tentées directement depuis la fiche du personnage concerné.</li>
@@ -841,7 +836,79 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
           <li><strong>Choisir votre action.</strong> Sur la ligne de votre personnage, cliquez sur l’icône de l’action envisagée. Survolez une icône pour lire sa description. L’icône sélectionnée se colore. Pendant la préparation, recliquez dessus pour retirer votre choix. Procédez de même pour un allié qui vous est confié.</li>
           <li><strong>Suivre le round.</strong> Repérez votre personnage dans le groupe de son action. À votre tour, résolvez l’action et faites vos jets depuis sa fiche. Tant que sa phase est en cours ou à venir, vous pouvez encore choisir une action de la phase en cours ou d’une phase suivante.</li>
           <li><strong>Préparer le round suivant.</strong> Votre dernière action reste présélectionnée. Gardez-la ou cliquez sur une autre icône.</li>
-        </ol>`,
+        </ol>`;
+    const rules = `<section class="twd-battle-help-rules">
+      <h2>Rappel de règles</h2>
+      <h3 data-battle-action="cover">1 — Se mettre à l’abri</h3>
+      <p class="twd-battle-help-test"><strong>Mobilité — Classique</strong></p>
+      <ul>
+        <li><strong>Réussite :</strong> immédiatement à couvert.</li>
+        <li><strong>Échec :</strong> à couvert seulement à la fin du round.</li>
+        <li>Être à couvert impose une réussite supplémentaire aux attaques à distance adverses.</li>
+      </ul>
+      <h3 data-battle-action="ranged">2 — Combat à distance</h3>
+      <p class="twd-battle-help-test"><strong>Combat à distance — Classique ou opposition</strong></p>
+      <ul>
+        <li>Attaques mutuelles : test en opposition.</li>
+        <li>Cible qui ne riposte pas : test classique.</li>
+        <li>Résoudre les oppositions avant les tests classiques.</li>
+      </ul>
+      <h3 data-battle-action="close">3 — Combat rapproché</h3>
+      <p class="twd-battle-help-test"><strong>Combat rapproché — Classique ou opposition</strong></p>
+      <ul>
+        <li>Même fonctionnement que le combat à distance.</li>
+        <li>Uniquement à portée courte (jusqu’à 25 m).</li>
+        <li>Le couvert ne protège pas.</li>
+      </ul>
+      <h3 data-battle-action="move">4 — Déplacement</h3>
+      <p class="twd-battle-help-test"><strong>Mobilité — Classique ou opposition</strong></p>
+      <ul>
+        <li><strong>Réussite :</strong> changement d’une catégorie de portée.</li>
+        <li>Si poursuivi : Mobilité contre Mobilité.</li>
+        <li>En cas d’égalité : la distance reste inchangée.</li>
+      </ul>
+      <h3 data-battle-action="aid">5 — Premiers soins</h3>
+      <p class="twd-battle-help-test"><strong>Médecine — Classique</strong></p>
+      <ul>
+        <li>Cible à portée courte.</li>
+        <li>Impossible de se soigner soi-même avec cette action.</li>
+        <li>Sur un personnage Brisé : 1 point de Santé récupéré par réussite. La blessure critique persiste.</li>
+      </ul>
+      <h3 data-battle-action="other">6 — Autre action</h3>
+      <p class="twd-battle-help-test"><strong>Compétence et type de test au choix du MJ</strong></p>
+      <ul>
+        <li>Technique : réparer, barricader, démarrer un véhicule…</li>
+        <li>Autres compétences selon la situation.</li>
+        <li>Aucun test nécessaire si le MJ le juge inutile.</li>
+      </ul>
+      <h2>Cas particulier : Commandement</h2>
+      <p class="twd-battle-help-test"><strong>Compétence : Commandement — Test classique</strong></p>
+      <p>Cette action peut être effectuée <strong>à n’importe quelle phase du round</strong>, à la place de l’action habituelle du personnage.</p>
+      <ul>
+        <li>Chaque réussite accorde +1 dé bonus à distribuer aux alliés qui suivent les instructions.</li>
+        <li>Maximum +3 dés par bénéficiaire.</li>
+        <li>Les bonus doivent être utilisés durant le même round.</li>
+        <li>Impossible de recevoir de l’aide sur ce test.</li>
+        <li>Un seul commandant par camp et par round.</li>
+      </ul>
+      <h2>Tests en opposition lors d’une attaque</h2>
+      <p>Lorsque deux adversaires s’attaquent mutuellement, leurs réussites sont comparées.</p>
+      <table>
+        <thead><tr><th scope="col">Résultat</th><th scope="col">Conséquence</th></tr></thead>
+        <tbody>
+          <tr><td>Aucune réussite des deux côtés</td><td>Aucun dégât.</td></tr>
+          <tr><td>Même nombre de réussites (au moins 1)</td><td>Chacun inflige les dégâts de son arme à l’autre.</td></tr>
+          <tr><td>Une réussite d’écart</td><td>Le vainqueur inflige les dégâts de son arme.</td></tr>
+          <tr><td>Deux réussites d’écart ou plus</td><td>Le vainqueur inflige les dégâts de son arme, +1 dégât par réussite au-delà de celle nécessaire pour l’emporter.</td></tr>
+        </tbody>
+      </table>
+    </section>`;
+    return DialogV2.prompt({
+      classes: ["evil-twd-combat", "twd-battle-help-dialog"],
+      window: { title: game.user.isGM ? "TWD — Aide au combat" : "TWD — Aide au combat (joueur)", icon: "fa-solid fa-circle-question" },
+      position: { width: Math.min(700, window.innerWidth - 32) },
+      modal: true,
+      content: `<div class="twd-battle-help-content"><h2>Utilisation de la fenêtre</h2>${usage}${rules}</div>`,
       ok: { label: "Fermer" }
     });
   }
