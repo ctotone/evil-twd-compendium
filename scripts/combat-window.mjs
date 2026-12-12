@@ -839,43 +839,37 @@ class CombatWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         </ol>`;
     const rules = `<section class="twd-battle-help-rules">
       <h2>Rappel de règles</h2>
-      <h3 data-battle-action="cover">1 — Se mettre à l’abri</h3>
-      <p class="twd-battle-help-test"><strong>Mobilité — Classique</strong></p>
+      <h3 data-battle-action="cover">1 — Se mettre à l’abri (Mobilité — Classique)</h3>
       <ul>
         <li><strong>Réussite :</strong> immédiatement à couvert.</li>
         <li><strong>Échec :</strong> à couvert seulement à la fin du round.</li>
         <li>Être à couvert impose une réussite supplémentaire aux attaques à distance adverses.</li>
       </ul>
-      <h3 data-battle-action="ranged">2 — Combat à distance</h3>
-      <p class="twd-battle-help-test"><strong>Combat à distance — Classique ou opposition</strong></p>
+      <h3 data-battle-action="ranged">2 — Combat à distance (Combat à distance — Classique ou opposition)</h3>
       <ul>
         <li>Attaques mutuelles : test en opposition.</li>
         <li>Cible qui ne riposte pas : test classique.</li>
         <li>Résoudre les oppositions avant les tests classiques.</li>
       </ul>
-      <h3 data-battle-action="close">3 — Combat rapproché</h3>
-      <p class="twd-battle-help-test"><strong>Combat rapproché — Classique ou opposition</strong></p>
+      <h3 data-battle-action="close">3 — Combat rapproché (Combat rapproché — Classique ou opposition)</h3>
       <ul>
         <li>Même fonctionnement que le combat à distance.</li>
         <li>Uniquement à portée courte (jusqu’à 25 m).</li>
         <li>Le couvert ne protège pas.</li>
       </ul>
-      <h3 data-battle-action="move">4 — Déplacement</h3>
-      <p class="twd-battle-help-test"><strong>Mobilité — Classique ou opposition</strong></p>
+      <h3 data-battle-action="move">4 — Déplacement (Mobilité — Classique ou opposition)</h3>
       <ul>
         <li><strong>Réussite :</strong> changement d’une catégorie de portée.</li>
         <li>Si poursuivi : Mobilité contre Mobilité.</li>
         <li>En cas d’égalité : la distance reste inchangée.</li>
       </ul>
-      <h3 data-battle-action="aid">5 — Premiers soins</h3>
-      <p class="twd-battle-help-test"><strong>Médecine — Classique</strong></p>
+      <h3 data-battle-action="aid">5 — Premiers soins (Médecine — Classique)</h3>
       <ul>
         <li>Cible à portée courte.</li>
         <li>Impossible de se soigner soi-même avec cette action.</li>
         <li>Sur un personnage Brisé : 1 point de Santé récupéré par réussite. La blessure critique persiste.</li>
       </ul>
-      <h3 data-battle-action="other">6 — Autre action</h3>
-      <p class="twd-battle-help-test"><strong>Compétence et type de test au choix du MJ</strong></p>
+      <h3 data-battle-action="other">6 — Autre action (Compétence et type de test au choix du MJ)</h3>
       <ul>
         <li>Technique : réparer, barricader, démarrer un véhicule…</li>
         <li>Autres compétences selon la situation.</li>
