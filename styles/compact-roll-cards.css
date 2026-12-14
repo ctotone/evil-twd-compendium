@@ -1,3 +1,10 @@
+.card-holder img.roll-token.evil-twd-actor-portrait {
+  width: 45px;
+  height: 45px;
+  object-fit: cover;
+  object-position: center 25%;
+}
+
 /* Preserve the TWDU card, portrait, title and native dice rendering. */
 .evil-twd-compact-skill-roll .dice-result > .dice-formula {
   display: none;

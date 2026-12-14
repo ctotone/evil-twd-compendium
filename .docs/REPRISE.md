@@ -1,6 +1,14 @@
 # Reprise du module TWD
 
-État vérifié le 10 décembre 2026. Document de continuité pour Foundry — Développement Foundry.
+## Candidate 1.7.8 — 14 décembre 2026
+
+Préparation locale sur main, base e6967714287ae12b95e1fae62239a8b2114ee819. Dernière publication vérifiée sur GitHub en 1.7.7. Aucun commit, tag, push ni publication de la candidate. La suite de ce document conserve l’historique.
+
+- DEV actif dans F:\Foundry Data\Data\modules\evil-twd-compendium. Manifeste, README, scripts, styles, templates et ressources alignés sur le dépôt. Les 90 visuels de rôdeurs mis à jour depuis le tag 1.7.7 sont inclus. Packs du dépôt inchangés.
+- Validé par Evilbram dans Foundry 14.371 / TWDU 5.0.0 avant emballage — talents de combat et de dégâts (#96), armures PJ et PNJ (#98), champs numériques, portraits et masquage des dégâts à zéro succès, y compris après un jet forcé. Décision de table pour les armures à zéro ou moins, avertissement sans jet. Le correctif #85 a été retiré à sa demande.
+- Pour chaque nouvelle version TWDU, vérifier séparément les deux correctifs avant d’élargir les versions dans scripts/compatibility/compatibility.mjs. Suspension testée en simulation.
+- Livrables locaux dans .docs/livraisons/1.7.8/ avec notes, evil-twd-compendium.zip et module.json. Les deux pièces jointes sont ignorées par Git. Le ZIP contient 584 fichiers sous evil-twd-compendium/, dont 472 assets et 33 scripts MJS contrôlés. Les 17 packs rouverts sur extraction contiennent 1 813 enregistrements LevelDB. Contrôle de 338 références internes et 363 chemins de ressources sans cible manquante. Impact toolkit nul.
+- Prochaine étape possible, essai d’installation du ZIP dans un environnement distinct. Aucun essai de réinstallation de cette archive ni test multijoueur de la candidate complète à ce stade. Publication uniquement sur demande.
 
 ## Clôture 1.7.3 — 10 décembre 2026
 

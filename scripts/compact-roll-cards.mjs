@@ -40,12 +40,34 @@ Hooks.on("preCreateChatMessage", (message) => {
   message.updateSource({ [`flags.${MODULE_ID}.${SKILL_POOL_FLAG}`]: { base, pool } });
 });
 
-Hooks.on("renderChatMessageHTML", (_message, html) => {
-  if (game.system.id !== "twdu") return;
-  // Replace the generic roller portrait, independently of compact card styling.
+function renderActorPortraits(message, html) {
   for (const image of html.querySelectorAll('img[src="systems/twdu/assets/images/unkown_roller.svg"]')) {
     image.src = `modules/${MODULE_ID}/assets/icons/divers/dice_classique.webp`;
   }
+  if (!message.rolls?.length || message.isContentVisible === false) return;
+  for (const card of html.querySelectorAll(".card-holder > .chat-card[data-owner-id]")) {
+    const owner = card.dataset.ownerId;
+    if (!owner || !message.rolls.some(roll => roll.options?.owner === owner)) continue;
+    const image = card.parentElement.querySelector(":scope > .roll-token > img.roll-token");
+    const original = image?.getAttribute("src");
+    if (!original || original === "systems/twdu/assets/images/twdu-challenge.png") continue;
+    // Pushed rolls can have a different speaker. Prefer the actual rolling actor.
+    const speaker = message.speakerActor;
+    const actor = speaker?.id === owner ? speaker : game.actors.get(owner);
+    if (!actor?.img) continue;
+    image.classList.add("evil-twd-actor-portrait");
+    if (original === actor.img) continue;
+    image.addEventListener("error", () => {
+      image.classList.remove("evil-twd-actor-portrait");
+      image.src = original;
+    }, { once: true });
+    image.src = actor.img;
+  }
+}
+
+Hooks.on("renderChatMessageHTML", (_message, html) => {
+  if (game.system.id !== "twdu") return;
+  renderActorPortraits(_message, html);
   // TWDU's raw-roll template can print dice.values even in its private view.
   // Never display those dice when Foundry masks the roll or the template does.
   for (const result of html.querySelectorAll(".card-holder > .chat-card .dice-roll > .dice-result")) {
@@ -81,8 +103,10 @@ Hooks.on("renderChatMessageHTML", (_message, html) => {
       compactNumericRoll(card, result, _message);
       continue;
     }
-    // Native success-based rolls.
-    if (!result?.querySelector(".dice-total")) continue;
+    // TWDU renders .failure only for zero successes. Recheck each card after a push.
+    if (result.querySelector(":scope > .dice-total.failure")) {
+      card.querySelector(":scope > .card-content > .dice-infos > .roll-damage")?.remove();
+    }
     const parts = [...result.querySelectorAll(".dice-tooltip .tooltip-part")];
     if (!parts.length || !parts.every(part => part.matches(".stress, .skill, .base"))) continue;
     card.classList.add("evil-twd-compact-skill-roll");

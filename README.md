@@ -2,7 +2,7 @@
 
 Les outils du MJ et des joueurs réunis pour préparer, improviser et mener vos parties de **The Walking Dead Universe** sur Foundry VTT.
 
-**Version 1.7.5 · Foundry VTT v14 · TWDU 5.0.0**
+**Version 1.7.8 · Foundry VTT v14 · TWDU 5.0.0**
 
 ## Pour commencer
 
@@ -84,7 +84,16 @@ Les commandes MJ permettent aussi de masquer un participant, le marquer hors com
 
 **Le carrousel en haut de l’écran** garde les participants sous les yeux et souligne en doré le groupe actif. Il se désactive dans les paramètres du module.
 
+## Talents et armures
+
+Le réglage **Correctifs de compatibilité TWDU** est activé par défaut pour TWDU 5.0.0. Sur une version non vérifiée, le module suspend les correctifs concernés et prévient le MJ.
+
+- **Talents de combat** — Sélectionnez le talent correspondant au combat rapproché ou à distance. Lors d’un jet depuis une arme, les bonus de compétence et de dégâts se choisissent séparément.
+- **Armures** — Cliquez sur l’armure équipée depuis la fiche ou l’inventaire. Le jet utilise la protection de l’armure choisie et le modificateur saisi. Si le total tombe à zéro ou moins, un avertissement remplace le jet.
+
 ## Cartes de chat
+
+Les cartes de jets affichent le portrait du personnage lorsqu’il est disponible. Avec **Amélioration des cartes de chat**, les dégâts sont masqués à zéro succès et réapparaissent si le jet forcé réussit.
 
 L'option **Amélioration des cartes de chat**, activée par défaut, compacte les jets de compétence et les jets libres. Les dés restent visibles, le total des succès est conservé et le survol des dés de compétence détaille la base et les bonus. Le MJ peut révéler un jet privé. Le bouton **Forcer le jet** est réservé au MJ et aux propriétaires du personnage, sauf le compte OBS.
 

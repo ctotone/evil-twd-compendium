@@ -1,0 +1,23 @@
+/* TWDU styles text inputs only. Keep both bonus controls numeric. */
+.twdu.roll-dialog .roll-fields:has(p#armor) input#bonus[type="number"],
+.twdu.item-sheet .bonus-amount-input > input[type="number"][name="system.bonus"] {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
+}
+
+.twdu.roll-dialog .roll-fields:has(p#armor) input#bonus[type="number"] {
+  color: white;
+  border-bottom: 2px solid white;
+  border-image: url("../../../systems/twdu/assets/images/white_box_not_checked.png") 10 stretch;
+  text-align: center;
+  color-scheme: dark;
+}
+
+/* The surrounding talent group already supplies the red frame. */
+.twdu.item-sheet .bonus-amount-input > input[type="number"][name="system.bonus"] {
+  color: hsl(57 15% 26%);
+  color-scheme: light;
+}
